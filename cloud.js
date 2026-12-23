@@ -53,7 +53,7 @@ export async function assets(progress) {
 
 // ---- accounts: name + password + guild code. With Supabase set, the database checks them and notes the IP.
 export const HOMES = ['Iron Lab','Forge Lab','Bio Lab','Wood Lab','Signal Lab'];
-const supabase = CONFIG.url ? (await import('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm')).createClient(CONFIG.url, CONFIG.key) : null;
+const supabase = CONFIG.url && !CONFIG.guest ? (await import('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm')).createClient(CONFIG.url, CONFIG.key) : null;
 async function hash(password, salt) {
   const key = await crypto.subtle.importKey('raw', new TextEncoder().encode(password), 'PBKDF2', false, ['deriveBits']);
   return [...new Uint8Array(await crypto.subtle.deriveBits({name:'PBKDF2', hash:'SHA-256', salt:new TextEncoder().encode(salt), iterations:100000}, key, 256))].join('.');
@@ -90,7 +90,18 @@ function account(name, guild, a) {
   me.remove = async other => supabase ? rpc('zygon_remove', {p_token:a.token, p_name:other}) : change(g => {g.users[other].removed = true; g.users[other].home = null});
   return me;
 }
+// no sign-in: one local player, choices kept in this browser
+function guest() {
+  const kept = {gender:'male', home:'Iron Lab', ...JSON.parse(localStorage.getItem('zygon-guest')||'{}')};
+  const me = {name:'Player', guild:'solo', room:'guest-'+crypto.randomUUID(), ip:null, owner:true, guest:true, ...kept};
+  const save = patch => {Object.assign(me, patch); localStorage.setItem('zygon-guest', JSON.stringify({gender:me.gender, home:me.home}))};
+  me.members = async () => [{name:me.name, home:me.home, gender:me.gender, owner:true, ip:null}];
+  me.setHome = async home => save({home});
+  me.setGender = gender => save({gender});
+  return me;
+}
 export function login() {
+  if (CONFIG.guest) {document.getElementById('login').remove(); return guest()}
   const form = document.getElementById('login'), [name, password, guild] = form.querySelectorAll('input'), [gender, home] = form.querySelectorAll('select'), extra = form.querySelector('fieldset'), error = form.querySelector('output');
   if (!supabase) form.querySelector('small').textContent = 'Test mode: your login and changes stay in this browser.';
   const last = JSON.parse(localStorage.getItem('zygon-last')||'{}'); name.value = last.name||''; guild.value = last.guild||'';

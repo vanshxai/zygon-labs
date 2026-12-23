@@ -20,6 +20,7 @@ i{position:fixed;left:50%;top:50%;width:4px;height:4px;margin:-2px;background:#f
 <div class="box" id="settings" hidden>
 <h3>You</h3><div id="about"></div>
 <label>my home <select id="myhome"></select></label>
+<label id="pickgender">my character <select id="mygender"><option value="male">male</option><option value="female">female</option></select></label>
 <h3>View and movement</h3>
 <label>see my character (V) <input type="checkbox" id="third"></label>
 <label>mouse speed <input type="range" id="sens" min="0.3" max="3" step="0.1"></label>
@@ -500,7 +501,7 @@ $('call').onclick = async () => {try {video('me', who.name, await net.call(), tr
 for (const [id,u] of await db.all('uploads',prefix)) await spawn(id, u.name, u.record);
 
 // ---- your character, your home, and the names over the homes
-let self = {...avatar(who.name, who.gender)}; self.g.remove(self.g.children[1]); self.g.visible = false;
+let self = avatar(who.name, who.gender); self.g.remove(self.g.children[1]); self.g.visible = false;
 function goHome() {
   const p = places[who.home], [w,d] = p.size, [x,z] = p.pos, [dx,dz] = {s:[0,1], e:[1,0], w:[-1,0], n:[0,-1]}[p.door];
   me.set(x+dx*(w/2+6), 1.7, z+dz*(d/2+6)); yaw = Math.atan2(dx,dz); stale();
@@ -510,7 +511,7 @@ async function refresh() {
   signs.clear();
   for (const m of members) {const p = places[m.home]; if (!p) continue; const s = tag(m.name+"'s home"); s.position.set(p.pos[0], p.size[2]+.9, p.pos[1]); s.scale.multiplyScalar(2.2); signs.add(s)}
   const online = new Set([who.name, ...[...net.peers.values()].map(p => p.name)]);
-  $('about').textContent = `${who.name} · guild ${who.guild} · ${who.gender}${who.owner?' · owner':''}`;
+  $('about').textContent = who.guest ? 'playing without sign-in' : `${who.name} · guild ${who.guild} · ${who.gender}${who.owner?' · owner':''}`;
   $('myhome').replaceChildren(...HOMES.filter(h => !members.some(m => m.home==h && m.name!=who.name)).map(h => new Option(h, h, false, h==who.home)));
   $('members').replaceChildren(...members.map(m => {
     const row = document.createElement('div'), text = document.createElement('span');
@@ -531,10 +532,12 @@ for (const k of Object.keys(prefs)) {
   el.oninput = () => {prefs[k] = box_ ? el.checked : +el.value; applyPrefs()};
 }
 function settings(open) {$('settings').hidden = !open; if (open) {document.exitPointerLock(); Object.keys(keys).forEach(k => keys[k] = false); refresh()} else document.activeElement?.blur()}
+$('pickgender').hidden = !who.guest; $('logout').hidden = !!who.guest; $('mygender').value = who.gender;
+$('mygender').onchange = e => {who.setGender(e.target.value); scene.remove(self.g); self = avatar(who.name, who.gender); self.g.remove(self.g.children[1]); self.g.visible = false; refresh()};
 $('gear').onclick = () => settings($('settings').hidden); $('close').onclick = () => settings(false); $('logout').onclick = () => location.reload();
 $('myhome').onchange = async e => {try {await who.setHome(e.target.value); goHome(); net.send({t:'members'})} catch (err) {say(err.message)} refresh()};
 $('mic').onchange = $('camera').onchange = () => net.media(!!$('mic').checked, !!$('camera').checked);
-applyPrefs(); await refresh(); goHome();
+applyPrefs(); await refresh(); if (!who.guest) goHome();                  // without sign-in you start in the open yard
 
 const clock = new T.Clock();
 function step(dt) {
