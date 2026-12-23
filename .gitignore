@@ -1,0 +1,12 @@
+# private or local only
+supabase-owner.sql
+test-login.example.txt
+__pycache__/
+index_v*.html
+# downloaded source assets (fetch*.py gets them again) and local working data
+assets/*
+!assets/SOURCES.txt
+data/*
+!data/island_tree_02.*
+proof/
+BLUEPRINT.md

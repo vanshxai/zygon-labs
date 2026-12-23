@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<meta charset="utf-8"><title>ZYGON forge</title>
+<body style="margin:0;background:#333;color:#eee;font:14px monospace"><pre id="log"></pre>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
+<script type="module">
+// Runs once per asset: photograph it from 24 directions x 3 heights and hand the pixels to the backend.
+import * as T from 'three';
+import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
+import {RGBELoader} from 'three/addons/loaders/RGBELoader.js';
+const AZ = 24, EL = [3,22,45], S = 512;
+const R = new T.WebGLRenderer({antialias:true, alpha:true, preserveDrawingBuffer:true});
+R.setSize(S,S); R.toneMapping = T.ACESFilmicToneMapping; R.shadowMap.enabled = true; R.shadowMap.type = T.PCFSoftShadowMap;
+document.body.append(R.domElement);
+const env = await new RGBELoader().loadAsync('assets/env.hdr'); env.mapping = T.EquirectangularReflectionMapping;
+const log = t => document.getElementById('log').textContent += t+'\n';
+
+for (const name of new URLSearchParams(location.search).get('assets').split(',')) {
+  const t0 = performance.now(), scene = new T.Scene(); scene.environment = env;
+  const model = (await new GLTFLoader().loadAsync(`assets/models/${name}/model.gltf`)).scene; scene.add(model);
+  model.traverse(o => {if (o.isMesh) o.castShadow = o.receiveShadow = true});
+  const bb = new T.Box3().setFromObject(model), c = bb.getCenter(new T.Vector3()), size = bb.getSize(new T.Vector3());
+  const radius = size.length()/2;
+  const sun = new T.DirectionalLight(0xfff2dd,2); sun.position.copy(c).add(new T.Vector3(1,1.6,.8).multiplyScalar(radius*2)); sun.target.position.copy(c);
+  Object.assign(sun.shadow.camera,{left:-radius,right:radius,top:radius,bottom:-radius,near:.01,far:radius*8}); sun.shadow.mapSize.set(2048,2048); sun.shadow.bias = -.0005;
+  scene.add(sun, sun.target);
+  const cam = new T.OrthographicCamera(-radius,radius,radius,-radius,.01,radius*10);
+  const atlas = Object.assign(document.createElement('canvas'),{width:S*AZ/2, height:S*EL.length*2}), ctx = atlas.getContext('2d',{willReadFrequently:true});
+  for (let e=0; e<EL.length; e++) for (let a=0; a<AZ; a++) {
+    const az = a/AZ*Math.PI*2, el = T.MathUtils.degToRad(EL[e]);
+    cam.position.set(Math.sin(az)*Math.cos(el), Math.sin(el), Math.cos(az)*Math.cos(el)).multiplyScalar(radius*4).add(c); cam.lookAt(c);
+    R.render(scene,cam);
+    ctx.drawImage(R.domElement, (a%(AZ/2))*S, (e*2+Math.floor(a/(AZ/2)))*S);
+  }
+  const px = ctx.getImageData(0,0,atlas.width,atlas.height).data;
+  await fetch(`/store/${name}?w=${atlas.width}&h=${atlas.height}&radius=${radius}&height=${size.y}&mid=${c.y-bb.min.y}`,{method:'POST', body:px});
+  log(`${name}: ${AZ*EL.length} views stored in ${((performance.now()-t0)/1000).toFixed(1)}s`);
+  model.traverse(o => {o.geometry?.dispose(); if (o.material) {Object.values(o.material).forEach(v => v?.isTexture && v.dispose()); o.material.dispose()}});
+}
+log('DONE');
+</script>

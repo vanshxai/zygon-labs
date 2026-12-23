@@ -1,0 +1,595 @@
+<!DOCTYPE html>
+<meta charset="utf-8"><title>ZYGON GUILDS</title>
+<style>body{margin:0;overflow:hidden;background:#111;color:#eee;font:13px monospace}.box{position:fixed;padding:8px;background:#000a;white-space:pre}
+#hud{top:10px;left:10px}#tip{bottom:10px;left:10px}#ask{left:50%;top:56%;transform:translateX(-50%)}#ask:empty{display:none}#ask.mod{top:auto;bottom:96px;text-align:center}
+#bar{position:fixed;top:10px;right:10px;text-align:right}#chat{bottom:52px;left:10px;max-width:360px;white-space:pre-wrap}#chat input{width:340px}
+#videos{position:fixed;right:10px;bottom:10px;width:200px}video{width:200px;display:block;background:#000}
+i{position:fixed;left:50%;top:50%;width:4px;height:4px;margin:-2px;background:#fff;border-radius:2px}button,input{font:inherit;margin:2px}
+#login{position:fixed;inset:0;z-index:9;background:#111;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px}#login input{width:260px}fieldset{border:0;padding:0}
+#settings{left:50%;top:50%;transform:translate(-50%,-50%);z-index:5;max-height:86vh;overflow:auto;white-space:normal;width:440px;background:#000e}#settings label{display:flex;justify-content:space-between;align-items:center}#settings h3{margin:10px 0 4px}#members div{display:flex;justify-content:space-between;gap:8px}</style>
+<form id="login"><h2>ZYGON GUILDS</h2>
+<input placeholder="your name" required minlength="2" maxlength="24" autocomplete="username">
+<input type="password" placeholder="password (6+ characters)" required minlength="6" maxlength="72" autocomplete="current-password">
+<input placeholder="guild code, shared by your 5 (6+)" required minlength="6" maxlength="40">
+<fieldset hidden><select><option value="">choose your gender</option><option value="male">male</option><option value="female">female</option></select><select></select></fieldset>
+<button>enter</button><small>We record your name and IP address to identify you. The guild owner can see them.</small><output></output></form>
+<div class="box" id="hud">loading…</div><div class="box" id="ask"></div><i></i>
+<div id="bar"><button id="gear">settings</button><button id="call">mic + camera</button><button id="up">upload 3D file</button><input type="file" id="file" accept=".glb,.gltf,.stl,.obj" hidden></div>
+<div class="box" id="chat"><div id="log"></div><input id="say" placeholder="Enter to chat with your guild" maxlength="300"></div>
+<div id="videos"></div>
+<div class="box" id="settings" hidden>
+<h3>You</h3><div id="about"></div>
+<label>my home <select id="myhome"></select></label>
+<h3>View and movement</h3>
+<label>see my character (V) <input type="checkbox" id="third"></label>
+<label>mouse speed <input type="range" id="sens" min="0.3" max="3" step="0.1"></label>
+<label>walk speed <input type="range" id="speed" min="2" max="12" step="0.5"></label>
+<label>field of view <input type="range" id="fov" min="50" max="100" step="1"></label>
+<label>sharpness (lower is faster) <input type="range" id="sharp" min="0.5" max="2" step="0.25"></label>
+<h3>Call</h3>
+<label>microphone <input type="checkbox" id="mic" checked></label>
+<label>camera <input type="checkbox" id="camera" checked></label>
+<h3>Guild members</h3><div id="members"></div>
+<h3>Controls</h3><div>WASD walk, Shift run · mouse look · E interact · M modify · F carry · R turn · C colour · X remove upload · V view · Enter chat · Tab settings</div>
+<p><button id="close">close</button> <button id="logout">log out</button></p></div>
+<div class="box" id="tip">click to look · WASD walk · E interact · M modify · F carry · R turn · C colour · X remove upload</div>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
+<script type="module">
+// Everything is retrieved once and stays on the graphics chip. A frame is drawn only when something changes.
+import * as T from 'three';
+import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
+import {STLLoader} from 'three/addons/loaders/STLLoader.js';
+import {OBJLoader} from 'three/addons/loaders/OBJLoader.js';
+import {FBXLoader} from 'three/addons/loaders/FBXLoader.js';
+import {clone} from 'three/addons/utils/SkeletonUtils.js';
+import {enc, dec, zx, unzx, db, assets, login, team, HOMES} from './cloud.js';
+const $ = id => document.getElementById(id), say = t => {$('tip').textContent = t};
+const who = await login();
+const R = new T.WebGLRenderer({antialias:true, powerPreference:'high-performance'}), scene = new T.Scene(), cam = new T.PerspectiveCamera(68,1,.1,900);
+document.body.append(R.domElement);
+let dirty = true, cacheKey = '', sharp = Math.min(devicePixelRatio,2);
+const stale = () => {dirty = true; cacheKey = ''};                             // something in the world changed: the kept picture is old
+
+// ---- focus: while one object is in use, the rest is kept as a finished picture (colour + depth) and not processed again
+const kept = new T.WebGLRenderTarget(1,1,{samples:4, depthTexture:new T.DepthTexture()}); kept.texture.colorSpace = T.SRGBColorSpace; kept.texture.internalFormat = 'RGBA8';
+kept.isXRRenderTarget = true;                                                  // store screen-encoded colour, so shadows and edges blend as on screen
+const paste = new T.Mesh(new T.PlaneGeometry(2,2), new T.ShaderMaterial({uniforms:{c:{value:kept.texture}, d:{value:kept.depthTexture}}, depthFunc:T.AlwaysDepth,
+  vertexShader:'varying vec2 v; void main(){v = uv; gl_Position = vec4(position.xy,0.,1.);}',
+  fragmentShader:`uniform sampler2D c, d; varying vec2 v; void main(){gl_FragColor = texture2D(c,v); gl_FragDepth = texture2D(d,v).x;}`}));
+paste.frustumCulled = false; R.info.autoReset = false;
+(onresize = () => {R.setPixelRatio(sharp); R.setSize(innerWidth,innerHeight); cam.aspect = innerWidth/innerHeight; cam.updateProjectionMatrix(); const s = R.getDrawingBufferSize(new T.Vector2()); kept.setSize(s.x,s.y); stale()})();
+
+// ---- retrieval: browser storage (or first download) -> exponent codes -> pixels and models
+const files = await assets(t => $('hud').textContent = t), t0 = performance.now();
+const world = await (await fetch('world.json',{cache:'no-cache'})).json(), tex = {}, models = {};
+async function picture(name, repeat) {
+  const {head, bytes} = await unzx(await files.get(name)), t = new T.DataTexture(bytes,head.w,head.h);
+  t.colorSpace = T.SRGBColorSpace; t.magFilter = T.LinearFilter; t.minFilter = T.LinearMipmapLinearFilter; t.generateMipmaps = true;
+  if (repeat) t.wrapS = t.wrapT = T.RepeatWrapping;
+  t.anisotropy = R.capabilities.getMaxAnisotropy(); t.needsUpdate = true; R.initTexture(t); t.image.data = null; return t;
+}
+const SUN = new T.Vector3(.5,.8,.35).normalize();
+function bake(root) {                                                           // light goes into the vertices, once
+  const n = new T.Vector3();
+  root.updateMatrixWorld(true);
+  root.traverse(o => {if (!o.isMesh) return;
+    if (!o.geometry.attributes.normal) o.geometry.computeVertexNormals();
+    const g = o.geometry = o.geometry.clone(), normals = g.attributes.normal, col = new Float32Array(normals.count*3), turn = new T.Matrix3().getNormalMatrix(o.matrixWorld);
+    for (let i=0; i<normals.count; i++) {n.fromBufferAttribute(normals,i).applyMatrix3(turn).normalize(); col.fill(.55+.2*n.y+.45*Math.max(0,n.dot(SUN)), i*3, i*3+3)}
+    g.setAttribute('color', new T.BufferAttribute(col,3));
+    const lit = m => {const glass = m.transparent && m.opacity<1; return new T.MeshBasicMaterial({map:m.map, color:m.color, vertexColors:true, alphaTest:m.alphaTest, side:m.side, transparent:glass, opacity:m.opacity, depthWrite:!glass})};
+    o.material = Array.isArray(o.material) ? o.material.map(lit) : lit(o.material);
+  });
+  return root;
+}
+// a packed record -> a model. Used for built-in assets and for uploads alike.
+async function model(buf) {
+  const {head, bytes} = await unzx(buf), urls = {}, part = ([at,len]) => bytes.subarray(at,at+len);
+  for (const [name,span] of Object.entries(head.files)) urls[name] = URL.createObjectURL(new Blob([part(span)]));
+  const manager = new T.LoadingManager(); manager.setURLModifier(u => urls[u.replace(/^pack\//,'')] || u);
+  const main = Object.keys(head.files).find(f => /\.(gltf|glb|stl|obj)$/i.test(f)), data = part(head.files[main]).slice().buffer, ext = main.split('.').pop().toLowerCase();
+  let root;
+  if (ext=='stl') root = new T.Mesh(new STLLoader().parse(data).rotateX(-Math.PI/2), new T.MeshBasicMaterial({color:0xb8bec8}));
+  else if (ext=='obj') root = new OBJLoader(manager).parse(new TextDecoder().decode(data));
+  else root = (await new GLTFLoader(manager).parseAsync(ext=='glb'?data:new TextDecoder().decode(data),'pack/')).scene;
+  const group = new T.Group(); group.add(root); return bake(group);
+}
+// a person: skinned body + walk, run and stand clips
+async function person(buf) {
+  const {head, bytes} = await unzx(buf), data = n => {const [at,len] = head.files[n]; return bytes.slice(at,at+len)};
+  const quiet = console.warn; console.warn = () => {};                          // the file names TGA pictures we replace below
+  const fbx = n => new FBXLoader().parse(data(n+'.fbx').buffer,''), root = fbx('model'), clips = {};
+  for (const n of ['idle','walk','run']) {
+    const clip = fbx(n).animations[0];
+    clip.tracks = clip.tracks.filter(t => t.name.endsWith('.quaternion') || /^Bip01(_?Pelvis)?\.position$/.test(t.name));
+    for (const t of clip.tracks) if (t.name.endsWith('.position')) {             // walk on the spot: take out the steady drift
+      const v = t.values, n3 = v.length/3, T0 = t.times[0], span = t.times[n3-1]-T0 || 1, drift = [0,1,2].map(k => v[(n3-1)*3+k]-v[k]);
+      for (let i=0; i<n3; i++) for (let k=0; k<3; k++) v[i*3+k] -= drift[k]*(t.times[i]-T0)/span;
+    }
+    clips[n] = clip;
+  }
+  console.warn = quiet;
+  const skins = {};
+  for (const [part,file] of [['body','body.jpg'],['head','head.jpg'],['opacity','opacity.png']]) {
+    const t = skins[part] = await new T.TextureLoader().loadAsync(URL.createObjectURL(new Blob([data(file)]))); t.colorSpace = T.SRGBColorSpace;
+  }
+  root.traverse(o => {if (!o.isMesh) return;
+    const skin = m => {const part = Object.keys(skins).find(k => m.name.includes(k)) || 'body'; return new T.MeshBasicMaterial({map:skins[part], alphaTest:part=='opacity'?.4:0, side:part=='opacity'?T.DoubleSide:T.FrontSide})};
+    o.material = Array.isArray(o.material) ? o.material.map(skin) : skin(o.material); o.frustumCulled = false;
+  });
+  bake(root); root.animations = []; root.clips = clips; return root;
+}
+for (const n of world.textures) tex[n] = await picture(n, n!='sky');
+for (const n of world.assets) if (n!='island_tree_02') models[n] = await (/male/.test(n) ? person : model)(await files.get('m_'+n));
+const treeTex = await picture('island_tree_02');
+const loadSeconds = (performance.now()-t0)/1000;
+
+// ---- angle links <-> positions
+const at = (from,l) => {const d = Math.exp(l.r)-1, a = T.MathUtils.degToRad(l.angle); return [from[0]+Math.sin(a)*d, from[1]-Math.cos(a)*d]};
+const places = Object.fromEntries(world.places.map(p => [p.name, {...p, pos:at([0,0],p.at)}]));
+const linkTo = (x,z) => {
+  const [name,p] = Object.entries(places).sort((a,b) => Math.hypot(x-a[1].pos[0],z-a[1].pos[1]) - Math.hypot(x-b[1].pos[0],z-b[1].pos[1]))[0], dx = x-p.pos[0], dz = z-p.pos[1];
+  return {on:name, angle:(T.MathUtils.radToDeg(Math.atan2(dx,-dz))+360)%360, r:Math.log(Math.hypot(dx,dz)+1)};
+};
+
+// ---- changes: only what differs from the default world, kept in this browser (exponent codes) and shared with the guild
+const changes = {}, hooks = {}, prefix = who.guild+'|';
+for (const [key,codes] of await db.all('changes',prefix)) changes[key] = JSON.parse(new TextDecoder().decode(dec(codes)));
+let net;
+const keep = (key,rec) => {changes[key] = rec; db.put('changes', prefix+key, enc(new TextEncoder().encode(JSON.stringify(rec))))};
+function change(key, patch) {const rec = {...changes[key], ...patch, t:Date.now(), by:who.name}; keep(key,rec); net?.send({t:'change', key, rec}); dirty = true}
+let editing = null;                                                             // the object being modified
+function hook(key, fn) {hooks[key] = fn; if (changes[key]) fn(changes[key])}
+function merge(key, rec) {if ((changes[key]?.t||0) >= rec.t) return; keep(key,rec); hooks[key]?.(rec); if (!editing) stale()}
+
+// ---- interaction: anything with userData.use (E), .grab (F), .paint (C)
+const walls = [], parts = [];
+function openable(obj, label, apply, key, meshes=[obj], verbs=['open','close'], nodes=[obj]) {   // nodes: what moves
+  const p = {value:changes[key]?.open||0, apply, key, nodes}; p.want = p.value; apply(p.value); parts.push(p);
+  hooks[key] = rec => p.want = rec.open;
+  meshes.forEach(m => m.userData.use = {label:() => `${verbs[p.want]} ${label}`, run:() => {p.want = 1-p.want; change(key,{open:p.want})}});
+  return p;
+}
+const TINTS = [0xffffff,0xff8a80,0xffd180,0xb9f6ca,0x82b1ff,0xea80fc,0x555555];
+function paintable(owner, meshes, key, name, nodes=[owner]) {                    // every object gets a modify entry here
+  const mats = meshes.flatMap(m => {m.material = Array.isArray(m.material) ? m.material.map(x => x.clone()) : m.material.clone(); return [m.material].flat()});
+  const base = mats.map(m => m.color.clone());
+  let i = 0;
+  hook(key, rec => {i = rec.color||0; mats.forEach((m,n) => m.color.copy(base[n]).multiply(new T.Color(TINTS[i])))});
+  const paint = () => {change(key,{color:(i+1)%TINTS.length}); hooks[key](changes[key])};
+  const mod = {name, nodes, paint, reset:() => {change(key,{color:0}); hooks[key](changes[key])}};
+  nodes.forEach(n => {n.userData.paint = paint; n.userData.mod = mod});
+  return mod;
+}
+
+// ---- surfaces: stored texture x a fixed shade per face
+const SHADE = [.85,.6,1,.4,.75,.55];
+function box(w,h,d,name,x,y,z,{tint=0xffffff,solid=false,tile=3,gain=1,parent=scene}={}) {
+  const g = new T.BoxGeometry(w,h,d), uv = g.attributes.uv, col = [];
+  [[d,h],[d,h],[w,d],[w,d],[w,h],[w,h]].forEach(([u,v],f) => {for (let i=f*4; i<f*4+4; i++) {uv.setXY(i,uv.getX(i)*u/tile,uv.getY(i)*v/tile); col.push(SHADE[f],SHADE[f],SHADE[f])}});
+  g.setAttribute('color', new T.Float32BufferAttribute(col,3));
+  const m = new T.Mesh(g, new T.MeshBasicMaterial({map:tex[name]||null, color:tint, vertexColors:true}));
+  m.position.set(x,y,z); m.material.color.multiplyScalar(gain); parent.add(m);
+  if (solid) walls.push([x-w/2,x+w/2,z-d/2,z+d/2]);
+  return m;
+}
+const flat = (w,d,name,x,y,z,tile,tint=0xffffff) => {const g = new T.PlaneGeometry(w,d).rotateX(-Math.PI/2), uv = g.attributes.uv;
+  for (let i=0; i<uv.count; i++) uv.setXY(i,uv.getX(i)*w/tile,uv.getY(i)*d/tile);
+  const m = new T.Mesh(g,new T.MeshBasicMaterial({map:tex[name], color:tint})); m.position.set(x,y,z); scene.add(m)};
+const sky = new T.Mesh(new T.SphereGeometry(500,64,32).scale(-1,1,1), new T.MeshBasicMaterial({map:tex.sky, depthWrite:false}));
+const suv = sky.geometry.attributes.uv; for (let i=0; i<suv.count; i++) suv.setY(i,1-suv.getY(i)); sky.renderOrder = 1; scene.add(sky);
+const HOME = {x0:-64, x1:64, z0:-62, z1:45}, SALT = {x0:-23, x1:23, z0:80, z1:117};
+flat(420,420,'aerial_grass_rock',0,0,30,6);
+flat(5,35,'asphalt_02',0,.03,62.5,4);
+flat(HOME.x1-HOME.x0, HOME.z1-HOME.z0,'concrete_floor_02',0,.02,(HOME.z0+HOME.z1)/2,5,0xaaaaaa);
+flat(32,44,'asphalt_02',46,.03,-30,6,0xbbbbbb);                                // jet apron
+const glow = (geo,x,y,z,parent=scene,color=0x5fe8ff) => {const m = new T.Mesh(geo,new T.MeshBasicMaterial({color})); m.position.set(x,y,z); parent.add(m); return m};
+
+// rooms, each with a door that opens and walls that can be painted
+const doors = [];
+for (const p of Object.values(places)) {
+  const [w,d,h] = p.size; if (!w) continue;
+  const [x,z] = p.pos, iron = p.name=='Iron Lab', garage = p.name=='Store Garage', tint = iron?0x5d6b82:garage?0x9aa0a8:0xffffff, gain = iron||garage?1:1.15, shell = new T.Group(); scene.add(shell);
+  flat(w,d,p.floor,x,.05,z,3,iron?0x4a5262:0xcccccc);
+  for (const side of 'nsew') {
+    const across = side=='n'||side=='s', len = across?w:d, sign = side=='n'||side=='w'?-1:1;
+    const at_ = off => [x+(across?off:sign*w/2), z+(across?sign*d/2:off)];
+    const seg = (off,l,y,hh,solid) => {const [a,b] = at_(off); return box(across?l:.3, hh, across?.3:l, p.wall, a, y, b, {tint,solid,gain,parent:shell})};
+    if (side!=p.door) {seg(0,len,h/2,h,true); continue}
+    const gap = garage?14:3, part = (len-gap)/2, tall = h-1;
+    seg(-(gap+part)/2,part,h/2,h,true); seg((gap+part)/2,part,h/2,h,true); seg(0,gap,h-.5,1,false);
+    const [a,b] = at_(0), leaf = box(across?gap:.12, tall, across?.12:gap, garage||iron?'metal_plate':'weathered_brown_planks', a, tall/2, b, {tint:0x9aa4b0,tile:2,gain:2});
+    const door = openable(leaf, `${p.name} door`, v => {
+      if (garage) {leaf.scale.y = 1-v*.93; leaf.position.y = tall-tall*leaf.scale.y/2}
+      else leaf.position[across?'x':'z'] = (across?a:b)+v*gap*.97;
+    }, 'door:'+p.name);
+    paintable(leaf, [leaf], 'paint:door:'+p.name, p.name+' door');
+    doors.push({p:door, x:a, z:b, hx:across?gap/2:.1, hz:across?.1:gap/2});
+  }
+  box(w+.8,.3,d+.8,p.wall,x,h+.15,z,{tint:0x999999,gain,parent:shell});
+  paintable(shell, [...shell.children], 'wall:'+p.name, p.name+' walls');
+}
+
+// boundaries and gates
+function fence({x0,x1,z0,z1},gateZ,name) {
+  const wall = (w,d,x,z) => box(w,3,d,'red_brick',x,1.5,z,{solid:true});
+  for (const z of [z0,z1]) {
+    if (z!=gateZ) {wall(x1-x0,.5,(x0+x1)/2,z); continue}
+    wall(-4-x0,.5,(x0-4)/2,z); wall(x1-4,.5,(x1+4)/2,z);
+    const leaves = [-1,1].map(s => (box(.8,3.8,.8,'red_brick',s*4.2,1.9,z,{solid:true}), box(3.8,2.6,.15,'metal_plate',s*1.9,1.35,z,{tint:0x555a60,tile:2})));
+    const gate = openable(leaves[0], name, v => leaves.forEach((m,i) => m.position.x = (i?1:-1)*(1.9+v*3.6)), 'gate:'+name, leaves, ['open','close'], leaves);
+    paintable(leaves[0], leaves, 'paint:gate:'+name, name, leaves);
+    doors.push({p:gate, x:0, z, hx:4, hz:.1});
+  }
+  wall(.5,z1-z0,x0,(z0+z1)/2); wall(.5,z1-z0,x1,(z0+z1)/2);
+}
+fence(HOME,HOME.z1,'main gate');
+fence(SALT,SALT.z0,'Salt Wrights gate');
+
+// the Iron Lab: reactor, light strips and hologram table
+const [ix,iz] = places['Iron Lab'].pos, lights = new T.Group(), holo = new T.Group(); scene.add(lights, holo);
+for (const o of [-6,-2,2,6]) glow(new T.BoxGeometry(.08,.02,12),ix+o,.08,iz,lights), glow(new T.BoxGeometry(.12,.05,11),ix+o,4.9,iz,lights);
+const reactor = [[1.3,.07],[.85,.05],[.35,.2]].map(([r,t]) => glow(new T.TorusGeometry(r,t,12,48),ix,3,iz-6.3));
+const table = box(2.6,.9,2.6,'metal_plate',ix,.45,iz,{tint:0x8899bb,solid:true,tile:1.3,gain:3});
+for (let i=0; i<3; i++) glow(new T.TorusGeometry(.9-i*.2,.012,8,64),ix,1.55+i*.28,iz,holo).rotation.x = Math.PI/2+(i-1)*.3;
+glow(new T.IcosahedronGeometry(.45,2),ix,1.9,iz,holo).material.wireframe = true;
+openable(table,'hologram',v => holo.visible = v>.5,'holo',[table],['start','stop'],[holo]); openable(reactor[0],'reactor lights',v => lights.visible = v<.5,'reactor',reactor,['switch off','switch on'],[lights]);
+paintable(table,[table],'paint:holo','hologram table'); paintable(reactor[0],reactor,'paint:reactor','reactor',reactor);
+
+// the neighbouring guild's five members (stand-ins)
+const LINES = ['We trade ore for gears.','Your gate was open again.','Sell me a blueprint some day.','Your jet woke us up.','Guild rules: knock first.'];
+[[-6,92],[3,100],[-9,103],[7,88],[1,90]].forEach(([x,z],i) => {
+  const body = box(.45,1.3,.3,null,x,.65,z,{tint:[0xb5452f,0x2f6fb5,0x3f8f4f,0xc49a2b,0x7a4fa8][i],solid:true}), head = glow(new T.SphereGeometry(.2,16,12),x,1.52,z,scene,0xe0ac84);
+  paintable(body, [body], 'paint:neighbour'+i, `neighbour ${i+1}`);
+  [body,head].forEach(m => m.userData.use = {label:() => `talk to neighbour ${i+1}`, run:() => say(`Neighbour ${i+1}: "${LINES[i]}"`)});
+});
+
+// a small floating name
+function tag(text) {
+  const c = Object.assign(document.createElement('canvas'),{width:256,height:64}), x = c.getContext('2d');
+  x.fillStyle = '#000a'; x.fillRect(0,0,256,64); x.fillStyle = '#fff'; x.font = '26px monospace'; x.textAlign = 'center'; x.fillText(String(text).slice(0,17),128,41);
+  const s = new T.Sprite(new T.SpriteMaterial({map:new T.CanvasTexture(c)})); s.scale.set(1.2,.3,1); return s;
+}
+
+// ---- things: one real object each
+const dot = Object.assign(document.createElement('canvas'),{width:64,height:64}), dc = dot.getContext('2d'), gr = dc.createRadialGradient(32,32,4,32,32,32);
+gr.addColorStop(0,'#000c'); gr.addColorStop(1,'#0000'); dc.fillStyle = gr; dc.fillRect(0,0,64,64);
+const blob = new T.MeshBasicMaterial({map:new T.CanvasTexture(dot), transparent:true, depthWrite:false});
+const things = [], seen = {}, walkers = [];
+let carried = null, driving = null;
+const boxOf = o => {o.updateWorldMatrix(true,true); const b = new T.Box3().setFromObject(o); return [b.min.x,b.max.x,b.min.z,b.max.z]};
+function card(column) {                                                         // a fixed stored picture of the tree
+  const g = new T.PlaneGeometry(1,1), uv = g.attributes.uv, u = column/12;
+  uv.setXY(0,u,0); uv.setXY(1,u+1/12,0); uv.setXY(2,u,1/6); uv.setXY(3,u+1/12,1/6);
+  return new T.Mesh(g, new T.MeshBasicMaterial({map:treeTex, alphaTest:.5, side:T.DoubleSide}));
+}
+function thing(key, asset, name, x, z, turn) {                                  // an object that can be carried, turned, recoloured
+  const object = new T.Group(), body = new T.Group(); object.add(body); scene.add(object);
+  object.position.set(x,0,z); object.rotation.y = turn;
+  const t = {key, asset, name, object, body}; things.push(t);
+  return t;
+}
+function settle(t, rec) {                                                       // apply a stored change to a thing
+  if (t==carried || t==driving) return;
+  if (rec.gone) {scene.remove(t.object); const i = things.indexOf(t); if (i>=0) things.splice(i,1); return}
+  if (rec.on) {const [x,z] = at(places[rec.on].pos,rec); t.object.position.set(x,rec.y||0,z); t.object.rotation.y = rec.yaw; t.object.scale.setScalar(rec.s||1)}
+  t.solid = solidOf(t);
+}
+function solidOf(t) {                                                           // what you bump into
+  const {x,y,z} = t.object.position;
+  if (y>1.9 || t.soft) return null;
+  if (t.thin) return [x-t.thin,x+t.thin,z-t.thin,z+t.thin];
+  t.object.updateWorldMatrix(true,true); return boxOf(t.asset=='jet' ? t.body.getObjectByName('Fuselage') : t.body);
+}
+function shadow(t, radius) {const s = new T.Mesh(new T.PlaneGeometry(1,1).rotateX(-Math.PI/2), blob); s.position.y = .07; s.scale.setScalar(radius*2.4); t.object.add(s)}
+function movable(t) {
+  const meshes = []; t.body.traverse(o => o.isMesh && meshes.push(o));
+  t.object.userData.grab = {t};
+  paintable(t.object, meshes, 'paint:'+t.key, t.name).t = t;
+  t.home = {...linkTo(t.object.position.x,t.object.position.z), yaw:t.object.rotation.y, y:0, s:1};
+  hook(t.key, rec => settle(t,rec));
+}
+
+for (const w of world.things) {
+  const i = seen[w.asset] = (seen[w.asset]??-1)+1, key = w.asset+'#'+i, [x,z] = at(places[w.on].pos,w), turn = T.MathUtils.degToRad(w.turn);
+  const t = thing(key, w.asset, w.asset.replace(/_?\d+/g,'').replace(/_/g,' ').toLowerCase(), x, z, turn);
+  if (w.asset=='island_tree_02') {
+    const s = w.h/world.tree.height; let wood = 0;
+    for (const [column,a] of [[0,0],[6,Math.PI/2]]) {const c = card(column); c.scale.setScalar(world.tree.radius*2*s); c.position.y = world.tree.mid*s; c.rotation.y = a; t.body.add(c)}
+    shadow(t, world.tree.radius*s*.4); t.thin = .4; movable(t); t.solid = solidOf(t);
+    t.body.userData.use = {label:() => 'gather wood', run:() => say(`Wood from this tree: ${++wood}`)};
+    continue;
+  }
+  if (/male/.test(w.asset)) {person_(t, w.h); continue}
+  const m = models[w.asset].clone(), b = new T.Box3().setFromObject(m), s = w.h ? w.h/(b.max.y-b.min.y) : 1;
+  m.scale.setScalar(s); m.position.y = -b.min.y*s; t.body.add(m);
+  const part = n => m.getObjectByName(T.PropertyBinding.sanitizeNodeName(n));
+  if (w.asset=='fern_02') t.soft = true;
+  if (w.asset=='street_lamp_01') t.thin = .2;
+  if (w.asset!='jet') shadow(t, Math.max(b.max.x-b.min.x, b.max.z-b.min.z)*s/2);
+  if (w.asset=='jet') {
+    shadow(t, 7);
+    for (const [n,angle,py,pz,label] of [['Cabin.door',140,-.468,.813,'cabin door'],['Cabin.lwrdoor',-155,-.771,.787,'stairs']]) {   // hinge lines from the aircraft's own files
+      const leaf = part(n); if (!leaf) continue;
+      const hinge = new T.Group(); hinge.position.set(-5.59,py,pz); leaf.parent.add(hinge); hinge.add(leaf); leaf.position.sub(hinge.position);
+      openable(leaf, label, v => hinge.rotation.x = T.MathUtils.degToRad(angle*v), key+':'+n);
+    }
+    const seat = new T.Object3D(); seat.position.set(-1,.25,0); part('jet').add(seat);
+    part('Fuselage').traverse(o => o.userData.use = {label:() => 'board the jet', run:() => {boarded = {seat}; yaw = t.object.rotation.y+Math.PI/2; pitch = 0; say('E leave the jet')}});
+    movable(t); t.solid = solidOf(t);
+    continue;
+  }
+  if (w.asset=='robot') {
+    for (const [joint,angle,label] of [['right_shoulder_pitch_link',-2.6,'right arm'],['left_shoulder_pitch_link',-2.6,'left arm'],['right_elbow_link',-.9,'right elbow'],['left_elbow_link',-.9,'left elbow']]) {
+      const j = part(joint); if (!j) continue;
+      const rest = j.quaternion.clone(), axis = new T.Vector3(...j.userData.axis), meshes = j.children.filter(c => c.isMesh);
+      openable(j, label, v => j.quaternion.copy(rest).multiply(new T.Quaternion().setFromAxisAngle(axis, angle*v)), key+':'+joint, meshes.length?meshes:[j], ['raise','lower']);
+    }
+  }
+  movable(t); t.solid = solidOf(t);
+  if (w.asset=='GothicCabinet_01') for (const [n,s] of [[1,-1],[2,1],[3,-1],[4,1]]) {const door = part('GothicCabinet_01_door'+n); openable(door, 'cabinet door', v => door.rotation.y = s*v*1.9, `${key}:door${n}`)}
+  if (w.asset=='metal_tool_chest') {const lid = part('metal_tool_chest_lid'); openable(lid, 'tool chest', v => lid.rotation.x = (1-v)*1.65, key+':lid', [...lid.parent.children])}
+  if (w.asset=='wooden_crate_01') {
+    const lid = ['wooden_crate_01_lid','wooden_crate_01_latch'].map(part), hinge = new T.Group(); hinge.position.set(0,.31,-.2); lid[0].parent.add(hinge);
+    lid.forEach(p => {hinge.add(p); p.position.set(0,-.31,.2)});
+    openable(hinge, 'crate', v => hinge.rotation.x = -v*1.9, key+':lid', lid);
+  }
+  if (w.asset=='street_lamp_01') {
+    const bulb = glow(new T.SphereGeometry(.14,16,12),0,w.h*.93,0,t.body,0xffe2a0);
+    openable(t.body, 'lamp', v => bulb.visible = v>.5, key+':light', [t.body], ['switch on','switch off'], [bulb]);
+  }
+  if (w.asset=='covered_car') t.object.userData.use = {label:() => 'drive the car', run:() => {driving = t; yaw = t.object.rotation.y+Math.PI; pitch = 0; me.x = t.object.position.x; me.z = t.object.position.z; say('WASD drive · E get out')}};
+}
+
+// ---- the two characters: E cycles stand -> walk -> run. They only move when asked.
+function figure(gender, height=gender=='male'?1.78:1.68) {                   // one copy of a character, standing
+  const source = models[gender], root = clone(source), mixer = new T.AnimationMixer(root), clips = {};
+  for (const [n,clip] of Object.entries(source.clips)) clips[n] = mixer.clipAction(clip);
+  const pose = n => {mixer.stopAllAction(); clips[n].play(); mixer.update(0); root.updateMatrixWorld(true)};
+  pose('idle'); const b = new T.Box3().setFromObject(root,true), s = height/(b.max.y-b.min.y);
+  root.scale.multiplyScalar(s); root.position.y = -b.min.y*s;
+  return {root, mixer, pose};
+}
+function person_(t, height) {
+  const {root, mixer, pose} = figure(t.asset, height);
+  t.body.add(root); shadow(t,.45);
+  t.name = t.asset=='male' ? 'man' : 'woman'; t.thin = .3; movable(t); t.solid = solidOf(t);
+  const w = t.walker = {mode:0, mixer, node:t.object,
+    set(mode) {
+      if (w.mode && !mode) {t.solid = solidOf(t); store(t)}                      // remember where they stopped
+      if (mode && !w.mode) {const p = t.object.position, a = t.object.rotation.y; w.c = [p.x+Math.cos(a)*2, p.z-Math.sin(a)*2]; w.a = Math.atan2(p.z-w.c[1], p.x-w.c[0]); t.solid = null}
+      w.mode = mode; pose(['idle','walk','run'][mode]); dirty = true;
+    },
+    step(dt) {
+      w.a -= dt*[0,1.3,3.2][w.mode]/2; const p = t.object.position;
+      const x = w.c[0]+Math.cos(w.a)*2, z = w.c[1]+Math.sin(w.a)*2;
+      t.object.rotation.y = Math.atan2(x-p.x, z-p.z); p.x = x; p.z = z; mixer.update(dt);
+    }};
+  walkers.push(w);
+  t.object.userData.use = {label:() => ['walk','run','stop'][w.mode]+' · '+t.name, run:() => w.set((w.mode+1)%3)};
+}
+
+// ---- uploads: your file -> exponent record -> stored here -> sent to the guild -> spawned as an object
+const spawned = new Set();
+async function spawn(id, name, record) {
+  if (spawned.has(id) || changes['up:'+id]?.gone) return;
+  spawned.add(id);
+  let m; try {m = await model(record)} catch {spawned.delete(id); return say(`Could not read ${name}. Use GLB, STL, OBJ or a self-contained GLTF.`)}
+  const rec = changes['up:'+id], [x,z] = rec?.on ? at(places[rec.on].pos,rec) : [me.x-Math.sin(yaw)*3, me.z-Math.cos(yaw)*3];
+  const b = new T.Box3().setFromObject(m), size = b.getSize(new T.Vector3()), big = Math.max(size.x,size.y,size.z), s = big>8||big<.2 ? 2/big : 1;   // mm files and specks become 2 m
+  const t = thing('up:'+id, 'upload', name.replace(/\.[^.]+$/,''), x, z, rec?.yaw||0), c = b.getCenter(new T.Vector3());
+  m.scale.setScalar(s); m.position.set(-c.x*s,-b.min.y*s,-c.z*s); t.body.add(m); t.upload = true;
+  shadow(t, Math.max(size.x,size.z)*s/2); movable(t); settle(t, rec||{}); stale();
+  return t;
+}
+async function upload(file) {
+  if (file.size>40e6) return say('Keep uploads under 40 MB for now.');
+  say('converting to exponent form…');
+  const bytes = new Uint8Array(await file.arrayBuffer()), safe = file.name.replace(/[^\w.\- ]/g,'_'), record = await zx({files:{[safe]:[0,bytes.length]}}, bytes), id = crypto.randomUUID();
+  const t = await spawn(id, safe, record); if (!t) return;
+  await db.put('uploads', prefix+id, {name:safe, record});
+  store(t); net.file(id, safe, record); say(`${safe} is in your guild. F carry · R turn · C colour · X remove`);
+}
+$('up').onclick = () => {document.exitPointerLock(); $('file').click()};
+$('file').onchange = e => {const file = e.target.files[0]; e.target.value = ''; if (file) upload(file)};
+
+// ---- walking, driving, boarding, carrying
+const keys = {}, me = new T.Vector3(0,1.7,30), ray = new T.Raycaster(); ray.far = 4.5;
+let yaw = 0, pitch = 0, boarded = null, focus = {}, drawn = 0;
+const inside = (x,z,r,[a,b,c,d]) => x>a-r && x<b+r && z>c-r && z<d+r;
+const blocked = (x,z,r=.35) => walls.some(w => inside(x,z,r,w))
+  || things.some(t => t.solid && t!=carried && t!=driving && inside(x,z,r,t.solid) && !inside(me.x,me.z,r,t.solid))
+  || doors.some(o => o.p.value<.8 && Math.abs(x-o.x)<o.hx+r && Math.abs(z-o.z)<o.hz+r);
+function aim() {
+  focus = {}; $('ask').classList.toggle('mod', !!editing);
+  if (editing) return $('ask').textContent = `MODIFY ${editing.name}\n` + (editing.t ? 'arrows move (Shift: faster) · Q E turn · R F height · + - size\n' : '') + 'C colour · Backspace reset · M done';
+  ray.setFromCamera({x:0,y:0},cam);
+  const hit = ray.intersectObjects(scene.children.filter(o => o!=sky && o!=carried?.object && o!=self.g && o!=signs)).find(h => {for (let o=h.object; o; o=o.parent) if (!o.visible) return false; return true});
+  for (let o = hit?.object; o; o = o.parent) for (const k of ['use','grab','paint','mod']) focus[k] ||= o.userData[k];
+  $('ask').textContent = driving ? 'E  get out' : boarded ? 'E  leave the jet' : carried ? 'F  put down\nR  turn' :
+    [focus.use && 'E  '+focus.use.label(), focus.mod && 'M  modify '+focus.mod.name, focus.grab && 'F  carry '+focus.grab.t.name, focus.paint && 'C  change colour', focus.grab?.t.upload && 'X  remove '+focus.grab.t.name].filter(Boolean).join('\n');
+}
+const store = t => change(t.key, {...linkTo(t.object.position.x,t.object.position.z), yaw:t.object.rotation.y, y:t.object.position.y, s:t.object.scale.x});
+// modify mode: the camera holds still and only the chosen object is processed
+function modify(code) {
+  const t = editing.t, o = t?.object, step = keys.ShiftLeft||keys.ShiftRight ? 1 : .25, fx = -Math.sin(yaw), fz = -Math.cos(yaw);
+  const move = {ArrowUp:[fx,fz], ArrowDown:[-fx,-fz], ArrowRight:[-fz,fx], ArrowLeft:[fz,-fx]}[code];
+  if (code=='KeyM' || code=='Enter') {if (t) t.solid = solidOf(t); editing = null; stale(); return}
+  if (code=='KeyC') editing.paint();
+  else if (code=='Backspace') {editing.reset(); if (t) {change(t.key,t.home); settle(t,changes[t.key])}}
+  else if (t) {
+    if (move) {o.position.x += move[0]*step; o.position.z += move[1]*step}
+    else if (code=='KeyQ') o.rotation.y += Math.PI/12; else if (code=='KeyE') o.rotation.y -= Math.PI/12;
+    else if (code=='KeyR') o.position.y = Math.min(20,o.position.y+step); else if (code=='KeyF') o.position.y = Math.max(0,o.position.y-step);
+    else if (code=='Equal'||code=='NumpadAdd') o.scale.setScalar(Math.min(4,o.scale.x*1.1)); else if (code=='Minus'||code=='NumpadSubtract') o.scale.setScalar(Math.max(.25,o.scale.x/1.1));
+    else return;
+    store(t);
+  }
+  dirty = true; aim();
+}
+function act(code) {
+  if (editing) return modify(code);
+  if (code=='KeyM' && focus.mod && !carried && !driving && !boarded) {
+    editing = focus.mod; const w = editing.t?.walker; if (w?.mode) w.set(0);
+    if (editing.t) editing.t.solid = null;
+    stale(); return;
+  }
+  if (code=='KeyE') {
+    if (boarded) boarded = null;
+    else if (driving) {const o = driving.object; store(driving); driving.solid = solidOf(driving); driving = null; me.x += Math.cos(yaw)*2.4; me.z -= Math.sin(yaw)*2.4}
+    else focus.use?.run();
+  }
+  if (code=='KeyF' && !driving && !boarded) {
+    if (carried) {const t = carried; carried = null; t.object.position.y = 0; t.solid = solidOf(t); store(t)}
+    else if (focus.grab) {carried = focus.grab.t; carried.walker?.set(0); carried.solid = null}
+  }
+  if (code=='KeyR' && (carried||focus.grab)) {const t = carried||focus.grab.t; t.object.rotation.y += Math.PI/8; if (!carried) {t.solid = solidOf(t); store(t)}}
+  if (code=='KeyC') focus.paint?.();
+  if (code=='KeyX' && focus.grab?.t.upload && !carried) {const t = focus.grab.t; change(t.key,{gone:1}); settle(t,changes[t.key])}
+  stale();
+}
+onkeydown = e => {
+  if (e.code=='Tab') {e.preventDefault(); return settings($('settings').hidden)}
+  if (!$('settings').hidden) {if (e.code=='Escape') settings(false); return}
+  if (/INPUT|SELECT/.test(document.activeElement?.tagName)) return;
+  if (e.code=='KeyV' && !editing) {prefs.third = $('third').checked = !prefs.third; return applyPrefs()}
+  if (e.code=='Enter') {e.preventDefault(); document.exitPointerLock(); return $('say').focus()}
+  keys[e.code] = true; if (editing) e.preventDefault(); if (!e.repeat || editing) act(e.code);
+};
+onkeyup = e => keys[e.code] = false; onblur = () => Object.keys(keys).forEach(k => keys[k] = false);
+R.domElement.onclick = () => {document.activeElement?.blur(); R.domElement.requestPointerLock()};
+onmousemove = e => {if (document.pointerLockElement && !editing && (e.movementX||e.movementY)) {yaw -= e.movementX*.0022*prefs.sens; pitch = T.MathUtils.clamp(pitch-e.movementY*.0022*prefs.sens,-1.4,1.4); dirty = true}};
+
+const signs = new T.Group(); scene.add(signs);                                // names over the homes
+let members = [];
+// ---- the guild: live positions, chat, calls and shared changes, straight between the five browsers
+const mates = new Map();
+const line = (name,text) => {const d = document.createElement('div'); d.textContent = `${name}: ${text}`; $('log').append(d); while ($('log').children.length>8) $('log').firstChild.remove()};
+function avatar(name, gender) {
+  const g = new T.Group(), f = figure(gender=='female'?'female':'male'), label = tag(name); label.position.y = 2.05;
+  g.add(f.root, label); scene.add(g);
+  return {g, f, mode:0, moved:0};
+}
+function walk(who_, mode) {if (who_.mode!=mode) {who_.mode = mode; who_.f.pose(['idle','walk','run'][mode]); dirty = true}}
+const video = (id, name, stream, muted) => {let v = $('v'+id); if (!v) {v = Object.assign(document.createElement('video'),{id:'v'+id, autoplay:true, playsInline:true, title:name, muted}); $('videos').append(v)} v.srcObject = stream};
+let lastPos = '';
+const mine = () => ({t:'pos', x:+me.x.toFixed(2), z:+me.z.toFixed(2), yaw:+yaw.toFixed(2)});
+net = team(who, {
+  async join(id,name,gender) {
+    mates.set(id, avatar(name,gender)); line('guild', name+' connected'); refresh();
+    net.send({t:'sync', changes}, id); lastPos = '';                              // newcomers get what changed, then the uploads
+    for (const [file,u] of await db.all('uploads',prefix)) if (!changes['up:'+file]?.gone) net.file(file, u.name, u.record, id);
+  },
+  leave(id) {const a = mates.get(id); if (a) scene.remove(a.g); mates.delete(id); $('v'+id)?.remove(); stale()},
+  message(id,name,m) {
+    if (m.t=='pos') {const a = mates.get(id); if (a) {
+      const far = Math.hypot(m.x-a.g.position.x, m.z-a.g.position.z); a.g.position.set(m.x,0,m.z); a.g.rotation.y = m.yaw+Math.PI;
+      if (far>.01) {walk(a, far>.4?2:1); a.moved = performance.now(); dirty = true} else if (!editing) stale()}}
+    if (m.t=='reload') location.reload();
+    if (m.t=='members') refresh();
+    if (m.t=='chat') line(name, String(m.text).slice(0,300));
+    if (m.t=='change') merge(m.key, m.rec);
+    if (m.t=='sync') for (const [key,rec] of Object.entries(m.changes)) merge(key,rec);
+  },
+  async file(id,name,record) {await db.put('uploads', prefix+id, {name, record}); spawn(id,name,record)},
+  media:(id,name,stream) => video(id,name,stream,false),
+});
+setInterval(() => {const p = JSON.stringify(mine()); if (p!=lastPos && net.peers.size) {lastPos = p; net.position(mine())}}, 50);
+$('say').onkeydown = e => {if (e.key=='Enter' && $('say').value.trim()) {net.send({t:'chat', text:$('say').value}); line(who.name,$('say').value); $('say').value = ''} if (e.key=='Escape'||e.key=='Enter') $('say').blur()};
+$('call').onclick = async () => {try {video('me', who.name, await net.call(), true); $('call').disabled = true} catch {say('Camera or microphone was not allowed.')}};
+for (const [id,u] of await db.all('uploads',prefix)) await spawn(id, u.name, u.record);
+
+// ---- your character, your home, and the names over the homes
+let self = {...avatar(who.name, who.gender)}; self.g.remove(self.g.children[1]); self.g.visible = false;
+function goHome() {
+  const p = places[who.home], [w,d] = p.size, [x,z] = p.pos, [dx,dz] = {s:[0,1], e:[1,0], w:[-1,0], n:[0,-1]}[p.door];
+  me.set(x+dx*(w/2+6), 1.7, z+dz*(d/2+6)); yaw = Math.atan2(dx,dz); stale();
+}
+async function refresh() {
+  try {members = await who.members()} catch (e) {say(e.message)}
+  signs.clear();
+  for (const m of members) {const p = places[m.home]; if (!p) continue; const s = tag(m.name+"'s home"); s.position.set(p.pos[0], p.size[2]+.9, p.pos[1]); s.scale.multiplyScalar(2.2); signs.add(s)}
+  const online = new Set([who.name, ...[...net.peers.values()].map(p => p.name)]);
+  $('about').textContent = `${who.name} · guild ${who.guild} · ${who.gender}${who.owner?' · owner':''}`;
+  $('myhome').replaceChildren(...HOMES.filter(h => !members.some(m => m.home==h && m.name!=who.name)).map(h => new Option(h, h, false, h==who.home)));
+  $('members').replaceChildren(...members.map(m => {
+    const row = document.createElement('div'), text = document.createElement('span');
+    text.textContent = `${m.name}${m.owner?' (owner)':''} · ${m.home||'no home yet'} · ${online.has(m.name)?'online':'offline'}${m.ip?' · '+m.ip:''}`; row.append(text);
+    if (who.owner && !m.owner) {const b = document.createElement('button'); b.textContent = 'remove';
+      b.onclick = async () => {if (!confirm(`Remove ${m.name} from your guild? That name cannot sign in again.`)) return; await who.remove(m.name); net.send({t:'reload'}); location.reload()}; row.append(b)}
+    return row;
+  }));
+  stale();
+}
+const prefs = {third:false, sens:1, speed:5, fov:68, sharp:Math.min(devicePixelRatio,2), ...JSON.parse(localStorage.getItem('zygon-prefs')||'{}')};
+function applyPrefs() {
+  cam.fov = prefs.fov; sharp = prefs.sharp; onresize();
+  localStorage.setItem('zygon-prefs', JSON.stringify(prefs));
+}
+for (const k of Object.keys(prefs)) {
+  const el = $(k), box_ = el.type=='checkbox'; el[box_?'checked':'value'] = prefs[k];
+  el.oninput = () => {prefs[k] = box_ ? el.checked : +el.value; applyPrefs()};
+}
+function settings(open) {$('settings').hidden = !open; if (open) {document.exitPointerLock(); Object.keys(keys).forEach(k => keys[k] = false); refresh()} else document.activeElement?.blur()}
+$('gear').onclick = () => settings($('settings').hidden); $('close').onclick = () => settings(false); $('logout').onclick = () => location.reload();
+$('myhome').onchange = async e => {try {await who.setHome(e.target.value); goHome(); net.send({t:'members'})} catch (err) {say(err.message)} refresh()};
+$('mic').onchange = $('camera').onchange = () => net.media(!!$('mic').checked, !!$('camera').checked);
+applyPrefs(); await refresh(); goHome();
+
+const clock = new T.Clock();
+function step(dt) {
+  const f = (keys.KeyW?1:0)-(keys.KeyS?1:0), s = (keys.KeyD?1:0)-(keys.KeyA?1:0), v = (driving?11:keys.ShiftLeft?prefs.speed*2:prefs.speed)*dt/(Math.hypot(f,s)||1);
+  if ((f||s) && !boarded && !editing) {
+    const dx = (-Math.sin(yaw)*f+Math.cos(yaw)*(driving?0:s))*v, dz = (-Math.cos(yaw)*f-Math.sin(yaw)*(driving?0:s))*v, r = driving?1.2:.35;
+    if (driving) yaw -= s*(f||1)*1.6*dt;
+    if (!blocked(me.x+dx,me.z,r)) me.x = T.MathUtils.clamp(me.x+dx,-100,100);
+    if (!blocked(me.x,me.z+dz,r)) me.z = T.MathUtils.clamp(me.z+dz,-90,140);
+    dirty = true;
+  }
+  active = editing ? editing.nodes : [];                                        // in modify mode everything else is stopped
+  if (editing) return;
+  for (const p of parts) if (p.value!=p.want) {p.value = p.want>p.value ? Math.min(p.want,p.value+dt*2) : Math.max(p.want,p.value-dt*2); p.apply(p.value); active.push(...p.nodes); dirty = true}
+  for (const w of walkers) if (w.mode) {w.step(dt); active.push(w.node); dirty = true}
+  for (const a of mates.values()) if (a.mode) {
+    if (performance.now()-a.moved>250) walk(a,0); else {a.f.mixer.update(dt); active.push(a.g); dirty = true}
+  }
+  walk(self, prefs.third && (f||s) && !driving && !boarded ? (keys.ShiftLeft?2:1) : 0); if (self.mode) {self.f.mixer.update(dt); dirty = true}
+}
+function draw() {
+  let back = 0;                                                                 // chase camera stops short of walls
+  const reach = driving ? 6 : prefs.third && !boarded ? 3 : 0; self.g.visible = reach==3; self.g.position.set(me.x,0,me.z); self.g.rotation.y = yaw+Math.PI; ray.far = 4.5+reach;
+  while (back<reach && !walls.some(w => inside(me.x+Math.sin(yaw)*(back+.5), me.z+Math.cos(yaw)*(back+.5), .2, w))) back += .5;
+  cam.position.set(me.x+Math.sin(yaw)*back, me.y+(driving?1.3:0), me.z+Math.cos(yaw)*back); cam.rotation.set(pitch-(driving?.2:0),yaw,0,'YXZ');
+  if (driving) {driving.object.position.set(me.x,0,me.z); driving.object.rotation.y = yaw+Math.PI}
+  if (carried) {carried.object.position.set(me.x-Math.sin(yaw)*2.5, Math.max(0,.7+pitch*1.5), me.z-Math.cos(yaw)*2.5)}
+  if (boarded) {boarded.seat.updateWorldMatrix(true,false); boarded.seat.getWorldPosition(cam.position)}
+  cam.updateMatrixWorld();
+  const view = cam.matrixWorld.elements.map(v => v.toFixed(4)).join(), still = view==lastView; lastView = view;
+  R.info.reset(); drawn++;
+  if (!active.length || !still || driving || carried) {                          // the whole world
+    cacheKey = ''; alone = 0; scene.updateMatrixWorld(); sky.position.copy(cam.position); sky.updateMatrixWorld(); aim(); R.render(scene,cam); return;
+  }
+  const key = view+active.map(n => n.id);
+  if (key!=cacheKey) {                                                          // once: keep everything except the object in use
+    const was = active.map(n => n.visible); active.forEach(n => n.visible = false);
+    scene.updateMatrixWorld(); sky.position.copy(cam.position); sky.updateMatrixWorld(); aim();
+    R.setRenderTarget(kept); R.render(scene,cam); R.setRenderTarget(null);
+    active.forEach((n,i) => n.visible = was[i]); cacheKey = key; R.info.reset();
+  }
+  R.render(paste,cam); R.autoClear = false;
+  active.forEach(n => {n.updateWorldMatrix(true,true); R.render(n,cam)});
+  R.autoClear = true; alone = active.length;
+}
+let active = [], alone = 0, lastView = '';
+function hud() {
+  const where = me.z>SALT.z0&&me.z<SALT.z1&&Math.abs(me.x)<SALT.x1 ? 'visiting SALT WRIGHTS guild' : me.x>HOME.x0&&me.x<HOME.x1&&me.z>HOME.z0&&me.z<HOME.z1 ? 'your guild home' : 'outside the gates';
+  const online = [who.name+' (you)', ...[...net.peers.values()].filter(p => p.data.readyState=='open').map(p => p.name)];
+  $('hud').textContent = `ZYGON GUILDS · ${who.guild}\n${where}\nonline ${online.length}/5: ${online.join(', ')}\n` +
+    `loaded in ${loadSeconds.toFixed(1)} s · ${files.stats().kept} files from this browser, ${files.stats().fetched} downloaded\n${Object.keys(changes).length} changes from the default world\n` +
+    `last frame: ${R.info.render.triangles.toLocaleString()} triangles` + (alone ? ' · only the object in use' : ' · whole world');
+}
+window.ZY = {who, mates, self:() => self, prefs, me, things, parts, act, changes, walkers, info:R.info, get alone() {return alone}, net, upload, scene, look:(y,p=0) => {yaw = y; pitch = p; dirty = true}, get drawn() {return drawn}, get prompt() {return $('ask').textContent}};
+let settled = true;
+R.setAnimationLoop(() => {step(Math.min(clock.getDelta(),.05)); if (!active.length && !settled) aim(); settled = !active.length; if (dirty) {dirty = false; draw()}});
+setInterval(hud,500);
+</script>

@@ -1,0 +1,237 @@
+2711 bytes  CC0  https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/Barrel_01/Barrel_01_1k.gltf
+81756 bytes  CC0  https://dl.polyhaven.org/file/ph-assets/Models/gltf/8k/Barrel_01/Barrel_01.bin
+179308 bytes  CC0  https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/Barrel_01/Barrel_01_explosive_diff_1k.jpg
+185578 bytes  CC0  https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/Barrel_01/Barrel_01_explosive_nor_gl_1k.jpg
+243594 bytes  CC0  https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/Barrel_01/Barrel_01_explosive_arm_1k.jpg
+22162150 bytes  CC0  https://dl.polyhaven.org/file/ph-assets/HDRIs/extra/Tonemapped%20JPG/kloofendal_48d_partly_cloudy_puresky.jpg
+1435119 bytes  CC0  https://dl.polyhaven.org/file/ph-assets/HDRIs/hdr/1k/kloofendal_48d_partly_cloudy_puresky_1k.hdr
+2624635 bytes  CC0  https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/aerial_grass_rock/aerial_grass_rock_diff_2k.jpg
+3075676 bytes  CC0  https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/asphalt_02/asphalt_02_diff_2k.jpg
+3310792 bytes  CC0  https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/concrete_floor_02/concrete_floor_02_diff_2k.jpg
+2670774 bytes  CC0  https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/metal_plate/metal_plate_diff_2k.jpg
+3169072 bytes  CC0  https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/red_brick/red_brick_diff_2k.jpg
+2568315 bytes  CC0  https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/white_plaster_02/white_plaster_02_diff_2k.jpg
+911358 bytes  CC0  https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/weathered_brown_planks/weathered_brown_planks_diff_2k.jpg
+9687 bytes  CC0  https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/covered_car/covered_car_1k.gltf
+394464 bytes  CC0  https://dl.polyhaven.org/file/ph-assets/Models/gltf/8k/covered_car/covered_car.bin
+641340 bytes  CC0  https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/covered_car/covered_car_nor_gl_1k.jpg
+745781 bytes  CC0  https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/covered_car/covered_car_arm_1k.jpg
+558004 bytes  CC0  https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/covered_car/covered_car_diff_1k.jpg
+12256 bytes  CC0  https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/metal_tool_chest/metal_tool_chest_1k.gltf
+434496 bytes  CC0  https://dl.polyhaven.org/file/ph-assets/Models/gltf/8k/metal_tool_chest/metal_tool_chest.bin
+604781 bytes  CC0  https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/metal_tool_chest/metal_tool_chest_nor_gl_1k.jpg
+755794 bytes  CC0  https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/metal_tool_chest/metal_tool_chest_arm_1k.jpg
+552016 bytes  CC0  https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/metal_tool_chest/metal_tool_chest_diff_1k.jpg
+2617 bytes  CC0  https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/Shelf_01/Shelf_01_1k.gltf
+153220 bytes  CC0  https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/Shelf_01/Shelf_01_diff_1k.jpg
+12676 bytes  CC0  https://dl.polyhaven.org/file/ph-assets/Models/gltf/4k/Shelf_01/Shelf_01.bin
+231393 bytes  CC0  https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/Shelf_01/Shelf_01_nor_gl_1k.jpg
+205542 bytes  CC0  https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/Shelf_01/Shelf_01_arm_1k.jpg
+2692 bytes  CC0  https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/WoodenTable_02/WoodenTable_02_1k.gltf
+157036 bytes  CC0  https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/WoodenTable_02/WoodenTable_02_arm_1k.jpg
+149799 bytes  CC0  https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/WoodenTable_02/WoodenTable_02_nor_gl_1k.jpg
+49564 bytes  CC0  https://dl.polyhaven.org/file/ph-assets/Models/gltf/4k/WoodenTable_02/WoodenTable_02.bin
+144218 bytes  CC0  https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/WoodenTable_02/WoodenTable_02_diff_1k.jpg
+8968 bytes  CC0  https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/GothicCabinet_01/GothicCabinet_01_1k.gltf
+486532 bytes  CC0  https://dl.polyhaven.org/file/ph-assets/Models/gltf/4k/GothicCabinet_01/GothicCabinet_01.bin
+169970 bytes  CC0  https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/GothicCabinet_01/GothicCabinet_01_nor_gl_1k.jpg
+136344 bytes  CC0  https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/GothicCabinet_01/GothicCabinet_01_diff_1k.jpg
+213632 bytes  CC0  https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/GothicCabinet_01/GothicCabinet_01_arm_1k.jpg
+5612 bytes  CC0  https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/wooden_crate_01/wooden_crate_01_1k.gltf
+711292 bytes  CC0  https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/wooden_crate_01/wooden_crate_01_diff_1k.jpg
+594076 bytes  CC0  https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/wooden_crate_01/wooden_crate_01_nor_gl_1k.jpg
+189408 bytes  CC0  https://dl.polyhaven.org/file/ph-assets/Models/gltf/8k/wooden_crate_01/wooden_crate_01.bin
+776699 bytes  CC0  https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/wooden_crate_01/wooden_crate_01_arm_1k.jpg
+5099 bytes  CC0  https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/wooden_picnic_table/wooden_picnic_table_1k.gltf
+747432 bytes  CC0  https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/wooden_picnic_table/wooden_picnic_table_top_arm_1k.jpg
+625681 bytes  CC0  https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/wooden_picnic_table/wooden_picnic_table_top_nor_gl_1k.jpg
+279116 bytes  CC0  https://dl.polyhaven.org/file/ph-assets/Models/gltf/4k/wooden_picnic_table/wooden_picnic_table.bin
+699984 bytes  CC0  https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/wooden_picnic_table/wooden_picnic_table_bottom_arm_1k.jpg
+722582 bytes  CC0  https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/wooden_picnic_table/wooden_picnic_table_top_diff_1k.jpg
+548315 bytes  CC0  https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/wooden_picnic_table/wooden_picnic_table_bottom_nor_gl_1k.jpg
+680087 bytes  CC0  https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/wooden_picnic_table/wooden_picnic_table_bottom_diff_1k.jpg
+6419 bytes  CC0  https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/street_lamp_01/street_lamp_01_1k.gltf
+664324 bytes  CC0  https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/street_lamp_01/street_lamp_01_arm_1k.jpg
+307889 bytes  CC0  https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/street_lamp_01/street_lamp_01_diff_1k.jpg
+438623 bytes  CC0  https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/street_lamp_01/street_lamp_01_nor_gl_1k.jpg
+748908 bytes  CC0  https://dl.polyhaven.org/file/ph-assets/Models/gltf/8k/street_lamp_01/street_lamp_01.bin
+2773 bytes  CC0  https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/boulder_01/boulder_01_1k.gltf
+659386 bytes  CC0  https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/boulder_01/boulder_01_arm_1k.jpg
+987467 bytes  CC0  https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/boulder_01/boulder_01_diff_1k.jpg
+2938808 bytes  CC0  https://dl.polyhaven.org/file/ph-assets/Models/gltf/8k/boulder_01/boulder_01.bin
+1183552 bytes  CC0  https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/boulder_01/boulder_01_nor_gl_1k.jpg
+6899 bytes  CC0  https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/fern_02/fern_02_1k.gltf
+280359 bytes  CC0  https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/fern_02/fern_02_arm_1k.jpg
+315705 bytes  CC0  https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/fern_02/fern_02_diff_1k.jpg
+367222 bytes  CC0  https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/fern_02/fern_02_nor_gl_1k.jpg
+176176 bytes  CC0  https://dl.polyhaven.org/file/ph-assets/Models/gltf/8k/fern_02/fern_02.bin
+8545 bytes  CC0  https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/island_tree_02/island_tree_02_1k.gltf
+1157226 bytes  CC0  https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/island_tree_02/island_tree_02_nor_gl_1k.jpg
+738738 bytes  CC0  https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/island_tree_02/island_tree_02_diff_1k.jpg
+688305 bytes  CC0  https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/island_tree_02/island_tree_02_arm_1k.jpg
+379443 bytes  CC0  https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/island_tree_02/island_tree_02_leaves_nor_gl_1k.jpg
+191886 bytes  CC0  https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/island_tree_02/island_tree_02_leaves_diff_1k.jpg
+489476 bytes  CC0  https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/island_tree_02/island_tree_02_leaves_arm_1k.jpg
+819101 bytes  CC0  https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/island_tree_02/island_tree_02_branches_nor_gl_1k.jpg
+528304 bytes  CC0  https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/island_tree_02/island_tree_02_branches_diff_1k.jpg
+484806 bytes  CC0  https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/island_tree_02/island_tree_02_branches_arm_1k.jpg
+40686576 bytes  CC0  https://dl.polyhaven.org/file/ph-assets/Models/gltf/8k/island_tree_02/island_tree_02.bin
+18007 bytes  FGMEMBERS/CitationX/COPYING
+24262 bytes  FGMEMBERS/CitationX/Models/Cabin-logo.png
+39039 bytes  FGMEMBERS/CitationX/Models/Citation-X.xml
+794450 bytes  FGMEMBERS/CitationX/Models/CitationX.ac
+15174 bytes  FGMEMBERS/CitationX/Models/Effects/Lightmap.png
+2635 bytes  FGMEMBERS/CitationX/Models/Effects/contrail1.xml
+2632 bytes  FGMEMBERS/CitationX/Models/Effects/contrail2.xml
+16267 bytes  FGMEMBERS/CitationX/Models/Effects/reflect.png
+52788 bytes  FGMEMBERS/CitationX/Models/Effects/smoke.png
+134672 bytes  FGMEMBERS/CitationX/Models/Effects/tiresmoke.png
+3019 bytes  FGMEMBERS/CitationX/Models/Effects/tyre-smoke-left.xml
+2963 bytes  FGMEMBERS/CitationX/Models/Effects/tyre-smoke-nose.xml
+3019 bytes  FGMEMBERS/CitationX/Models/Effects/tyre-smoke-right.xml
+7181 bytes  FGMEMBERS/CitationX/Models/Instruments/ALT.ac
+41352 bytes  FGMEMBERS/CitationX/Models/Instruments/ALT.png
+5463 bytes  FGMEMBERS/CitationX/Models/Instruments/ALT.xml
+124043 bytes  FGMEMBERS/CitationX/Models/Instruments/CDU.ac
+13267 bytes  FGMEMBERS/CitationX/Models/Instruments/CDU.xml
+13270 bytes  FGMEMBERS/CitationX/Models/Instruments/CDU1.xml
+71967 bytes  FGMEMBERS/CitationX/Models/Instruments/HSI.png
+9513 bytes  FGMEMBERS/CitationX/Models/Instruments/RC840.ac
+13277 bytes  FGMEMBERS/CitationX/Models/Instruments/RC841.ac
+31673 bytes  FGMEMBERS/CitationX/Models/Instruments/RMU1.xml
+31673 bytes  FGMEMBERS/CitationX/Models/Instruments/RMU2.xml
+30552 bytes  FGMEMBERS/CitationX/Models/Instruments/STBYai.ac
+62635 bytes  FGMEMBERS/CitationX/Models/Instruments/STBYai.png
+2182 bytes  FGMEMBERS/CitationX/Models/Instruments/STBYai.xml
+2273 bytes  FGMEMBERS/CitationX/Models/Instruments/aoa.ac
+6013 bytes  FGMEMBERS/CitationX/Models/Instruments/aoa.png
+994 bytes  FGMEMBERS/CitationX/Models/Instruments/aoa.xml
+64528 bytes  FGMEMBERS/CitationX/Models/Instruments/cdu.png
+12511 bytes  FGMEMBERS/CitationX/Models/Instruments/hsi.ac
+4159 bytes  FGMEMBERS/CitationX/Models/Instruments/hsi.xml
+2043 bytes  FGMEMBERS/CitationX/Models/Instruments/instrument-filters.xml
+114 bytes  FGMEMBERS/CitationX/Models/Instruments/rc840.xml
+114 bytes  FGMEMBERS/CitationX/Models/Instruments/rc841.xml
+74410 bytes  FGMEMBERS/CitationX/Models/Instruments/rmu.ac
+52376 bytes  FGMEMBERS/CitationX/Models/Instruments/rmu.png
+3109 bytes  FGMEMBERS/CitationX/Models/Lights/CenterPanel.ac
+1196 bytes  FGMEMBERS/CitationX/Models/Lights/CenterPanel.xml
+1493 bytes  FGMEMBERS/CitationX/Models/Lights/LeftLight.xml
+1215 bytes  FGMEMBERS/CitationX/Models/Lights/Lights.xml
+1224 bytes  FGMEMBERS/CitationX/Models/Lights/Llandinglight.xml
+3124 bytes  FGMEMBERS/CitationX/Models/Lights/MapLight.ac
+1192 bytes  FGMEMBERS/CitationX/Models/Lights/MapLight.xml
+1223 bytes  FGMEMBERS/CitationX/Models/Lights/Rlandinglight.xml
+14979 bytes  FGMEMBERS/CitationX/Models/Lights/landing.ac
+132623 bytes  FGMEMBERS/CitationX/Models/Lights/lights.png
+1219 bytes  FGMEMBERS/CitationX/Models/Lights/taxilight.xml
+223 bytes  FGMEMBERS/CitationX/Models/Liveries/Blackstripes.xml
+1006542 bytes  FGMEMBERS/CitationX/Models/Liveries/Blank.png
+244 bytes  FGMEMBERS/CitationX/Models/Liveries/Blank.xml
+299851 bytes  FGMEMBERS/CitationX/Models/Liveries/C-FNRG.png
+246 bytes  FGMEMBERS/CitationX/Models/Liveries/C-FNRG.xml
+328222 bytes  FGMEMBERS/CitationX/Models/Liveries/HS-KCS.png
+254 bytes  FGMEMBERS/CitationX/Models/Liveries/HS-KCS.xml
+1493488 bytes  FGMEMBERS/CitationX/Models/Liveries/M-BEST.png
+246 bytes  FGMEMBERS/CitationX/Models/Liveries/M-BEST.xml
+336495 bytes  FGMEMBERS/CitationX/Models/Liveries/MIA.png
+244 bytes  FGMEMBERS/CitationX/Models/Liveries/MIA.xml
+1955718 bytes  FGMEMBERS/CitationX/Models/Liveries/N510CX.png
+246 bytes  FGMEMBERS/CitationX/Models/Liveries/N510CX.xml
+253088 bytes  FGMEMBERS/CitationX/Models/Liveries/N585T.png
+265 bytes  FGMEMBERS/CitationX/Models/Liveries/N585T.xml
+305536 bytes  FGMEMBERS/CitationX/Models/Liveries/N702FL.png
+246 bytes  FGMEMBERS/CitationX/Models/Liveries/N702FL.xml
+299831 bytes  FGMEMBERS/CitationX/Models/Liveries/SX-ECI.png
+246 bytes  FGMEMBERS/CitationX/Models/Liveries/SX-ECI.xml
+8551 bytes  FGMEMBERS/CitationX/Models/Pilot/copilot.xml
+274074 bytes  FGMEMBERS/CitationX/Models/Pilot/default.png
+263871 bytes  FGMEMBERS/CitationX/Models/Pilot/old.png
+314372 bytes  FGMEMBERS/CitationX/Models/Pilot/pilot.ac
+8551 bytes  FGMEMBERS/CitationX/Models/Pilot/pilot.xml
+193992 bytes  FGMEMBERS/CitationX/Models/Seats/Cabin-seats.ac
+834 bytes  FGMEMBERS/CitationX/Models/Seats/Cabin-seats.xml
+368282 bytes  FGMEMBERS/CitationX/Models/Seats/copilot-seat.ac
+1924 bytes  FGMEMBERS/CitationX/Models/Seats/copilot-seat.xml
+368275 bytes  FGMEMBERS/CitationX/Models/Seats/pilot-seat.ac
+1910 bytes  FGMEMBERS/CitationX/Models/Seats/pilot-seat.xml
+2043939 bytes  FGMEMBERS/CitationX/Models/Seats/seats.png
+300216 bytes  FGMEMBERS/CitationX/Models/cabin.ac
+855307 bytes  FGMEMBERS/CitationX/Models/cabin.png
+1077 bytes  FGMEMBERS/CitationX/Models/cabin.xml
+1531209 bytes  FGMEMBERS/CitationX/Models/cb-panel.png
+5149 bytes  FGMEMBERS/CitationX/Models/chrome.png
+6051 bytes  FGMEMBERS/CitationX/Models/chrome1.png
+13336 bytes  FGMEMBERS/CitationX/Models/colors.xml
+197966 bytes  FGMEMBERS/CitationX/Models/console.png
+1001019 bytes  FGMEMBERS/CitationX/Models/flightdeck.ac
+7225 bytes  FGMEMBERS/CitationX/Models/flightdeck.xml
+467367 bytes  FGMEMBERS/CitationX/Models/interior.png
+158089 bytes  FGMEMBERS/CitationX/Models/labels.png
+43175 bytes  FGMEMBERS/CitationX/Models/lights.png
+285550 bytes  FGMEMBERS/CitationX/Models/livery1.png
+1909436 bytes  FGMEMBERS/CitationX/Models/panel.ac
+51566 bytes  FGMEMBERS/CitationX/Models/panel.xml
+1803025 bytes  FGMEMBERS/CitationX/Models/panel1.ac
+547695 bytes  FGMEMBERS/CitationX/Models/pedestal.ac
+13574 bytes  FGMEMBERS/CitationX/Models/pedestal.xml
+1537 bytes  FGMEMBERS/CitationX/Models/registration.xml
+4010820 bytes  FGMEMBERS/CitationX/Models/revetement-cotes.png
+1852179 bytes  FGMEMBERS/CitationX/Models/revetement.png
+440 bytes  FGMEMBERS/CitationX/Models/shadow.ac
+5044 bytes  FGMEMBERS/CitationX/Models/shadow.png
+1601 bytes  FGMEMBERS/CitationX/Models/shadow.xml
+1537 bytes  google-deepmind/mujoco_menagerie/unitree_g1/LICENSE
+932784 bytes  google-deepmind/mujoco_menagerie/unitree_g1/assets/head_link.STL
+71184 bytes  google-deepmind/mujoco_menagerie/unitree_g1/assets/left_ankle_pitch_link.STL
+653384 bytes  google-deepmind/mujoco_menagerie/unitree_g1/assets/left_ankle_roll_link.STL
+88784 bytes  google-deepmind/mujoco_menagerie/unitree_g1/assets/left_elbow_link.STL
+475984 bytes  google-deepmind/mujoco_menagerie/unitree_g1/assets/left_hand_index_0_link.STL
+1521784 bytes  google-deepmind/mujoco_menagerie/unitree_g1/assets/left_hand_index_1_link.STL
+475984 bytes  google-deepmind/mujoco_menagerie/unitree_g1/assets/left_hand_middle_0_link.STL
+1521784 bytes  google-deepmind/mujoco_menagerie/unitree_g1/assets/left_hand_middle_1_link.STL
+2140184 bytes  google-deepmind/mujoco_menagerie/unitree_g1/assets/left_hand_palm_link.STL
+8884 bytes  google-deepmind/mujoco_menagerie/unitree_g1/assets/left_hand_thumb_0_link.STL
+475984 bytes  google-deepmind/mujoco_menagerie/unitree_g1/assets/left_hand_thumb_1_link.STL
+1521784 bytes  google-deepmind/mujoco_menagerie/unitree_g1/assets/left_hand_thumb_2_link.STL
+181684 bytes  google-deepmind/mujoco_menagerie/unitree_g1/assets/left_hip_pitch_link.STL
+192184 bytes  google-deepmind/mujoco_menagerie/unitree_g1/assets/left_hip_roll_link.STL
+296284 bytes  google-deepmind/mujoco_menagerie/unitree_g1/assets/left_hip_yaw_link.STL
+854884 bytes  google-deepmind/mujoco_menagerie/unitree_g1/assets/left_knee_link.STL
+2287484 bytes  google-deepmind/mujoco_menagerie/unitree_g1/assets/left_rubber_hand.STL
+176784 bytes  google-deepmind/mujoco_menagerie/unitree_g1/assets/left_shoulder_pitch_link.STL
+400284 bytes  google-deepmind/mujoco_menagerie/unitree_g1/assets/left_shoulder_roll_link.STL
+249184 bytes  google-deepmind/mujoco_menagerie/unitree_g1/assets/left_shoulder_yaw_link.STL
+85984 bytes  google-deepmind/mujoco_menagerie/unitree_g1/assets/left_wrist_pitch_link.STL
+356184 bytes  google-deepmind/mujoco_menagerie/unitree_g1/assets/left_wrist_roll_link.STL
+318684 bytes  google-deepmind/mujoco_menagerie/unitree_g1/assets/left_wrist_yaw_link.STL
+243384 bytes  google-deepmind/mujoco_menagerie/unitree_g1/assets/logo_link.STL
+1060884 bytes  google-deepmind/mujoco_menagerie/unitree_g1/assets/pelvis.STL
+1805184 bytes  google-deepmind/mujoco_menagerie/unitree_g1/assets/pelvis_contour_link.STL
+71184 bytes  google-deepmind/mujoco_menagerie/unitree_g1/assets/right_ankle_pitch_link.STL
+653784 bytes  google-deepmind/mujoco_menagerie/unitree_g1/assets/right_ankle_roll_link.STL
+88784 bytes  google-deepmind/mujoco_menagerie/unitree_g1/assets/right_elbow_link.STL
+475984 bytes  google-deepmind/mujoco_menagerie/unitree_g1/assets/right_hand_index_0_link.STL
+1521784 bytes  google-deepmind/mujoco_menagerie/unitree_g1/assets/right_hand_index_1_link.STL
+475984 bytes  google-deepmind/mujoco_menagerie/unitree_g1/assets/right_hand_middle_0_link.STL
+1521784 bytes  google-deepmind/mujoco_menagerie/unitree_g1/assets/right_hand_middle_1_link.STL
+2140184 bytes  google-deepmind/mujoco_menagerie/unitree_g1/assets/right_hand_palm_link.STL
+8884 bytes  google-deepmind/mujoco_menagerie/unitree_g1/assets/right_hand_thumb_0_link.STL
+475984 bytes  google-deepmind/mujoco_menagerie/unitree_g1/assets/right_hand_thumb_1_link.STL
+1521784 bytes  google-deepmind/mujoco_menagerie/unitree_g1/assets/right_hand_thumb_2_link.STL
+181284 bytes  google-deepmind/mujoco_menagerie/unitree_g1/assets/right_hip_pitch_link.STL
+192684 bytes  google-deepmind/mujoco_menagerie/unitree_g1/assets/right_hip_roll_link.STL
+296284 bytes  google-deepmind/mujoco_menagerie/unitree_g1/assets/right_hip_yaw_link.STL
+852284 bytes  google-deepmind/mujoco_menagerie/unitree_g1/assets/right_knee_link.STL
+2192684 bytes  google-deepmind/mujoco_menagerie/unitree_g1/assets/right_rubber_hand.STL
+176784 bytes  google-deepmind/mujoco_menagerie/unitree_g1/assets/right_shoulder_pitch_link.STL
+401884 bytes  google-deepmind/mujoco_menagerie/unitree_g1/assets/right_shoulder_roll_link.STL
+249984 bytes  google-deepmind/mujoco_menagerie/unitree_g1/assets/right_shoulder_yaw_link.STL
+79584 bytes  google-deepmind/mujoco_menagerie/unitree_g1/assets/right_wrist_pitch_link.STL
+356084 bytes  google-deepmind/mujoco_menagerie/unitree_g1/assets/right_wrist_roll_link.STL
+341484 bytes  google-deepmind/mujoco_menagerie/unitree_g1/assets/right_wrist_yaw_link.STL
+2570584 bytes  google-deepmind/mujoco_menagerie/unitree_g1/assets/torso_link_rev_1_0.STL
+85884 bytes  google-deepmind/mujoco_menagerie/unitree_g1/assets/waist_roll_link_rev_1_0.STL
+619984 bytes  google-deepmind/mujoco_menagerie/unitree_g1/assets/waist_yaw_link_rev_1_0.STL
+34372 bytes  google-deepmind/mujoco_menagerie/unitree_g1/g1_with_hands.xml
+male, female: Microsoft Rocketbox (MIT) github.com/microsoft/Microsoft-Rocketbox

@@ -1,0 +1,188 @@
+// Everything "cloud" and "storage": exponent codes, the browser database, login, and the 5-person mesh.
+import CONFIG from './config.js';
+
+// ---- exponent form: v -> round(ln(v+1)/K),  back: round(e^(code*K)-1)
+const K = Math.log(256)/65535;
+const ENC = Uint16Array.from({length:256}, (_,v) => Math.round(Math.log(v+1)/K)), DEC = Uint8Array.from({length:65536}, (_,c) => Math.round(Math.exp(c*K)-1));
+export const enc = bytes => {const c = new Uint16Array(bytes.length); for (let i=0; i<c.length; i++) c[i] = ENC[bytes[i]]; return c};
+export const dec = codes => {const b = new Uint8Array(codes.length); for (let i=0; i<b.length; i++) b[i] = DEC[codes[i]]; return b};
+const through = async (data, stream) => new Uint8Array(await new Response(new Blob([data]).stream().pipeThrough(stream)).arrayBuffer());
+// record = [header length][header json][deflated codes, low bytes then high bytes]
+export async function zx(head, bytes) {
+  const n = bytes.length, codes = enc(bytes), planes = new Uint8Array(n*2);
+  for (let i=0; i<n; i++) {planes[i] = codes[i]&255; planes[n+i] = codes[i]>>8}
+  const h = new TextEncoder().encode(JSON.stringify({...head, p:1})), body = await through(planes, new CompressionStream('deflate')), len = new Uint8Array(4);
+  new DataView(len.buffer).setUint32(0, h.length, true);
+  return new Uint8Array(await new Blob([len,h,body]).arrayBuffer());
+}
+export async function unzx(buf) {
+  const u = new Uint8Array(buf), n = new DataView(u.buffer, u.byteOffset).getUint32(0,true), head = JSON.parse(new TextDecoder().decode(u.subarray(4,4+n)));
+  const raw = await through(u.subarray(4+n), new DecompressionStream('deflate')), half = raw.length/2, bytes = new Uint8Array(half);
+  for (let i=0; i<half; i++) bytes[i] = DEC[raw[i] | raw[half+i]<<8];
+  return {head, bytes};
+}
+
+// ---- browser database (IndexedDB): the changes a guild made, and the files they uploaded
+const open = new Promise((ok,no) => {const r = indexedDB.open('zygon',1); r.onupgradeneeded = () => ['me','changes','uploads'].forEach(s => r.result.createObjectStore(s)); r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error)});
+const tx = async (store, mode, fn) => {const t = (await open).transaction(store,mode), r = fn(t.objectStore(store)); return new Promise((ok,no) => {t.oncomplete = () => ok(r.result); t.onerror = () => no(t.error)})};
+export const db = {
+  put:(s,k,v) => tx(s,'readwrite',o => o.put(v,k)), get:(s,k) => tx(s,'readonly',o => o.get(k)),
+  async all(s,prefix) {const keys = await tx(s,'readonly',o => o.getAllKeys()), out = []; for (const k of keys) if (String(k).startsWith(prefix)) out.push([String(k).slice(prefix.length), await db.get(s,k)]); return out},
+};
+
+// ---- game files: downloaded once into the browser's own storage, re-fetched only when their fingerprint changes
+export async function assets(progress) {
+  navigator.storage?.persist?.();
+  const cache = await caches.open('zygon-assets');
+  let res = await fetch('manifest.json',{cache:'no-cache'}).catch(() => null);
+  if (res?.ok) await cache.put('manifest.json', res.clone()); else res = await cache.match('manifest.json');
+  const manifest = await res.json(), wanted = new Set(Object.entries(manifest).map(([n,h]) => new URL(`data/${n}.zx?v=${h}`, location.href).href));
+  for (const r of await cache.keys()) if (r.url.includes('/data/') && !wanted.has(r.url)) await cache.delete(r);
+  let fetched = 0, kept = 0;
+  return {
+    stats:() => ({fetched, kept}),
+    async get(name) {
+      const url = `data/${name}.zx?v=${manifest[name]}`;
+      let hit = await cache.match(url);
+      if (hit) kept++; else {fetched++; hit = await fetch(url); if (!hit.ok) throw new Error('missing '+name); await cache.put(url, hit.clone())}
+      progress(`${kept+fetched}/${wanted.size} ${name} (${fetched} downloaded, ${kept} from your browser)`);
+      return hit.arrayBuffer();
+    },
+  };
+}
+
+// ---- accounts: name + password + guild code. With Supabase set, the database checks them and notes the IP.
+export const HOMES = ['Iron Lab','Forge Lab','Bio Lab','Wood Lab','Signal Lab'];
+const supabase = CONFIG.url ? (await import('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm')).createClient(CONFIG.url, CONFIG.key) : null;
+async function hash(password, salt) {
+  const key = await crypto.subtle.importKey('raw', new TextEncoder().encode(password), 'PBKDF2', false, ['deriveBits']);
+  return [...new Uint8Array(await crypto.subtle.deriveBits({name:'PBKDF2', hash:'SHA-256', salt:new TextEncoder().encode(salt), iterations:100000}, key, 256))].join('.');
+}
+async function rpc(fn, args) {
+  const {data, error} = await supabase.rpc(fn, args);
+  if (error) throw new Error(error.message);
+  if (data?.error) throw new Error(data.error);
+  return data;
+}
+// without a server the same rules run in this browser only (test mode)
+const load = async guild => await db.get('me','g:'+guild) || {owner:null, users:{}};
+const listed = g => Object.entries(g.users).filter(([,u]) => !u.removed).map(([name,u]) => ({name, home:u.home, gender:u.gender, owner:name==g.owner, ip:null}));
+async function localLogin(name, password, guild, gender, home) {
+  const g = await load(guild), mine = await hash(password, guild+'/'+name);
+  let u = g.users[name];
+  if (u?.removed) throw new Error('the guild owner removed this name');
+  if (u && u.hash!==mine) throw new Error('wrong password');
+  if (!u && listed(g).length>=5) throw new Error('this guild already has 5 members');
+  if (!(u?.gender||gender) || !(u?.home||home)) return {need:true, taken:listed(g).map(m => m.home)};
+  u = g.users[name] = {hash:mine, gender:u?.gender||gender, home:u?.home||home}; g.owner ||= name;
+  await db.put('me','g:'+guild,g);
+  return {room:'local-'+guild, ip:null, token:null, gender:u.gender, home:u.home, owner:g.owner==name};
+}
+function account(name, guild, a) {
+  const me = {...a, name, guild};
+  const change = async fn => {const g = await load(guild); fn(g); await db.put('me','g:'+guild,g)};
+  me.members = async () => supabase ? rpc('zygon_members', {p_token:a.token}) : listed(await load(guild));
+  me.setHome = async home => {
+    if (supabase) await rpc('zygon_set_home', {p_token:a.token, p_home:home});
+    else {if (listed(await load(guild)).some(m => m.home==home && m.name!=name)) throw new Error('that home is taken'); await change(g => g.users[name].home = home)}
+    me.home = home;
+  };
+  me.remove = async other => supabase ? rpc('zygon_remove', {p_token:a.token, p_name:other}) : change(g => {g.users[other].removed = true; g.users[other].home = null});
+  return me;
+}
+export function login() {
+  const form = document.getElementById('login'), [name, password, guild] = form.querySelectorAll('input'), [gender, home] = form.querySelectorAll('select'), extra = form.querySelector('fieldset'), error = form.querySelector('output');
+  if (!supabase) form.querySelector('small').textContent = 'Test mode: your login and changes stay in this browser.';
+  const last = JSON.parse(localStorage.getItem('zygon-last')||'{}'); name.value = last.name||''; guild.value = last.guild||'';
+  [name,guild].forEach(i => i.oninput = () => {extra.hidden = true; gender.required = home.required = false});
+  return new Promise(done => form.onsubmit = async e => {
+    e.preventDefault(); error.textContent = 'checking…';
+    try {
+      const n = name.value.trim(), g = guild.value.trim().toLowerCase(), g_ = extra.hidden ? null : gender.value, h = extra.hidden ? null : home.value;
+      const a = supabase ? await rpc('zygon_login', {p_name:n, p_password:password.value, p_guild:g, p_gender:g_, p_home:h}) : await localLogin(n, password.value, g, g_, h);
+      if (a.need) {
+        home.replaceChildren(new Option('choose your home',''), ...HOMES.filter(x => !a.taken.includes(x)).map(x => new Option(x)));
+        extra.hidden = false; gender.required = home.required = true; error.textContent = 'New here: choose your character and your home.'; return;
+      }
+      localStorage.setItem('zygon-last', JSON.stringify({name:n, guild:g})); password.value = ''; form.remove(); done(account(n, g, a));
+    } catch (err) {error.textContent = err.message}
+  });
+}
+
+// ---- the guild mesh: browsers talk straight to each other (WebRTC). The room channel only introduces them.
+export function team(who, on) {
+  const id = crypto.randomUUID(), peers = new Map(), incoming = new Map();
+  let stream = null, signal;
+  const tell = m => signal({...m, from:id, name:who.name, gender:who.gender});
+
+  function connect(other, name, gender) {
+    if (peers.has(other)) return peers.get(other);
+    if (peers.size>=4) return null;                                             // a guild is five
+    const pc = new RTCPeerConnection({iceServers:CONFIG.ice}), polite = id<other;
+    const data = pc.createDataChannel('data',{negotiated:true,id:0}), fast = pc.createDataChannel('pos',{negotiated:true,id:1,ordered:false,maxRetransmits:0});
+    data.binaryType = 'arraybuffer';
+    const p = {pc, data, fast, name, gender, making:false, ignore:false};
+    peers.set(other,p);
+    pc.onnegotiationneeded = async () => {try {p.making = true; await pc.setLocalDescription(); tell({to:other, sdp:pc.localDescription})} finally {p.making = false}};
+    pc.onicecandidate = e => e.candidate && tell({to:other, ice:e.candidate});
+    pc.ontrack = e => on.media(other, p.name, e.streams[0]);
+    pc.onconnectionstatechange = () => {if (['failed','closed'].includes(pc.connectionState)) drop(other)};
+    data.onopen = () => on.join(other, p.name, p.gender);
+    data.onclose = () => drop(other);
+    fast.onmessage = e => on.message(other, p.name, JSON.parse(e.data));
+    data.onmessage = e => {
+      if (typeof e.data=='string') {const m = JSON.parse(e.data); if (m.t=='file') incoming.set(other, {...m, bytes:new Uint8Array(m.size), at:0}); else on.message(other, p.name, m); return}
+      const f = incoming.get(other); if (!f || f.at+e.data.byteLength>f.size) return;
+      f.bytes.set(new Uint8Array(e.data), f.at); f.at += e.data.byteLength;
+      if (f.at==f.size) {incoming.delete(other); on.file(f.id, f.name, f.bytes)}
+    };
+    stream?.getTracks().forEach(t => pc.addTrack(t,stream));
+    return p;
+  }
+  function drop(other) {const p = peers.get(other); if (!p) return; peers.delete(other); p.pc.close(); on.leave(other)}
+
+  async function heard(m) {
+    if (m.from===id || (m.to && m.to!==id)) return;
+    if (m.hello) {if (!m.to) tell({to:m.from, hello:1}); connect(m.from, m.name, m.gender); return}
+    const p = connect(m.from, m.name, m.gender); if (!p) return;
+    const {pc} = p;
+    if (m.sdp) {
+      const clash = m.sdp.type=='offer' && (p.making || pc.signalingState!='stable');
+      p.ignore = id>=m.from && clash; if (p.ignore) return;
+      await pc.setRemoteDescription(m.sdp);
+      if (m.sdp.type=='offer') {await pc.setLocalDescription(); tell({to:m.from, sdp:pc.localDescription})}
+    } else if (m.ice) await pc.addIceCandidate(m.ice).catch(e => {if (!p.ignore) throw e});
+  }
+
+  if (supabase) {
+    const channel = supabase.channel('zygon:'+who.room);
+    signal = m => channel.send({type:'broadcast', event:'s', payload:m});
+    channel.on('broadcast',{event:'s'}, ({payload}) => heard(payload)).subscribe(s => s=='SUBSCRIBED' && tell({hello:1}));
+  } else {                                                                      // test mode: tabs of one browser
+    const channel = new BroadcastChannel('zygon:'+who.room);
+    signal = m => channel.postMessage(JSON.parse(JSON.stringify(m)));
+    channel.onmessage = e => heard(e.data); tell({hello:1});
+  }
+
+  const sendTo = async (p, file, name, bytes) => {
+    if (p.data.readyState!='open') return;
+    p.data.send(JSON.stringify({t:'file', id:file, name, size:bytes.length}));
+    for (let at=0; at<bytes.length; at+=16384) {
+      while (p.data.bufferedAmount>1e6) await new Promise(r => setTimeout(r,20));
+      p.data.send(bytes.slice(at, at+16384));
+    }
+  };
+  let queue = Promise.resolve();                                                // one file at a time
+  return {
+    peers,
+    send:(m, only) => peers.forEach((p,k) => (!only||k==only) && p.data.readyState=='open' && p.data.send(JSON.stringify(m))),
+    position:m => peers.forEach(p => p.fast.readyState=='open' && p.fast.send(JSON.stringify(m))),
+    file:(file, name, bytes, only) => queue = queue.then(() => Promise.all([...peers].filter(([k]) => !only||k==only).map(([,p]) => sendTo(p,file,name,bytes)))),
+    media:(mic, camera) => stream?.getTracks().forEach(t => t.enabled = t.kind=='audio' ? mic : camera),
+    async call() {
+      stream ||= await navigator.mediaDevices.getUserMedia({audio:true, video:{width:320, height:240}}).catch(() => navigator.mediaDevices.getUserMedia({audio:true}));
+      peers.forEach(p => stream.getTracks().forEach(t => p.pc.addTrack(t,stream)));
+      return stream;
+    },
+  };
+}
