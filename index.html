@@ -83,6 +83,7 @@ import * as airbag from './airbag.js';
 import {inspector} from './inspect.js';
 import {workshop, nameParts} from './forgeproject.js';
 import {forgeTools, pose, added} from './forgetools.js';
+import {machine} from './machine.js';
 import {library} from './library.js';
 import * as forge from './forge/shapes.js';
 import {enc, dec, unzx, db, assets, login, team, HOMES} from './cloud.js';
@@ -90,6 +91,7 @@ const $ = id => document.getElementById(id), say = t => {$('tip').textContent = 
 const who = await login();
 const R = new T.WebGLRenderer({antialias:true, powerPreference:'high-performance'}), scene = new T.Scene(), cam = new T.PerspectiveCamera(68,1,.1,900);
 document.body.append(R.domElement);
+R.debug.checkShaderErrors = false;                                             // asking the graphics chip for errors stalls every start
 let dirty = true, cacheKey = '', sharp = Math.min(devicePixelRatio,2), soft = 1, pace_ = .016, last_ = 0, still_ = 0;
 const stale = () => {dirty = true; cacheKey = ''};                             // something in the world changed: the kept picture is old
 
@@ -111,10 +113,18 @@ rim.frustumCulled = false;
 (onresize = () => {R.setPixelRatio(sharp*soft); R.setSize(innerWidth,innerHeight); cam.aspect = innerWidth/innerHeight; cam.updateProjectionMatrix(); const s = R.getDrawingBufferSize(new T.Vector2()); kept.setSize(s.x,s.y); mask.setSize(s.x,s.y); rim.material.uniforms.px.value.set(2.5*sharp*soft/s.x, 2.5*sharp*soft/s.y); stale()})();
 
 // ---- retrieval: browser storage (or first download) -> exponent codes -> pixels and models
-const files = await assets(t => $('hud').textContent = t), t0 = performance.now();
+const loading = document.body.appendChild(Object.assign(document.createElement('div'), {id:'loading', innerHTML:'<b>ZYGON GUILDS</b><i><s></s></i><span>getting your world…</span><small>the first visit downloads it; after that it opens from this device</small>'}));
+const failed = () => {if (loading.isConnected) loading.querySelector('span').textContent = 'something did not arrive: check the internet and reload'};
+addEventListener('error', failed); addEventListener('unhandledrejection', failed);
+let got = 0, total = 0;
+const files = await assets(n => {
+  got += n; if (!total || !loading.isConnected) return;
+  loading.querySelector('s').style.width = Math.min(100, got/total*100)+'%';
+  loading.querySelector('span').textContent = `${(Math.min(got,total)/1e6).toFixed(1)} of ${(total/1e6).toFixed(1)} MB`;
+}), t0 = performance.now();
 const world = await (await fetch('world.json',{cache:'no-cache'})).json(), tex = {}, models = {};
-async function picture(name, repeat) {
-  const {head, bytes} = await unzx(await early[name]), t = new T.DataTexture(bytes,head.w,head.h);
+async function picture(file, repeat) {
+  const {head, bytes} = await unzx(await file), t = new T.DataTexture(bytes,head.w,head.h);
   t.colorSpace = T.SRGBColorSpace; t.magFilter = T.LinearFilter; t.minFilter = T.LinearMipmapLinearFilter; t.generateMipmaps = true;
   if (repeat) t.wrapS = t.wrapT = T.RepeatWrapping;
   t.anisotropy = R.capabilities.getMaxAnisotropy(); t.needsUpdate = true; R.initTexture(t); t.image.data = null; return t;
@@ -167,11 +177,13 @@ async function person(buf) {
   });
   bake(root); root.animations = []; root.clips = clips; return root;
 }
-const early = {}, want = [...world.textures, 'island_tree_02', ...world.assets.filter(n => n!='island_tree_02').map(n => 'm_'+n)];    // ask for everything at once
-for (const n of want) early[n] = files.get(n);
-for (const n of world.textures) tex[n] = await picture(n, n!='sky');
+const pictures = [...world.textures, 'island_tree_02'], early = {};             // tiny pictures first: the world stands up sooner
+const want = [...pictures.map(n => 'p_'+n), ...world.assets.filter(n => n!='island_tree_02').map(n => 'm_'+n)];
+total = want.reduce((sum,n) => sum+(world.sizes?.[n]||0), 0);
+for (const n of want) early[n] = files.get(n);                                  // ask for everything at once
+for (const n of world.textures) tex[n] = await picture(early['p_'+n], n!='sky');
 for (const n of world.assets) if (n!='island_tree_02') models[n] = await (/male/.test(n) ? person : model)(await early['m_'+n]);
-const treeTex = await picture('island_tree_02');
+const treeTex = await picture(early['p_island_tree_02']);
 const loadSeconds = (performance.now()-t0)/1000;
 
 // ---- light: the sun's shadows are drawn once and again only when something in the world moves
@@ -493,46 +505,80 @@ function label(text, x, y, z) {const s = tag(text); s.position.set(x,y,z); s.sca
 function contact(x, z, w, d) {const s = new T.Mesh(new T.PlaneGeometry(w*2,d*2).rotateX(-Math.PI/2), blob); s.position.set(x,.065,z); s.userData.flat = true; scene.add(s)}
 const SPOTS = [[-64,-22],[-64,-43],[-58,-43],[-52,-43],[-46,-43],[-40,-43],[-64,-36],[-58,-36],[-52,-36],[-46,-36],[-40,-36],[-64,-29],[-58,-29],[-46,-29],[-44,-22.5],[-40,-22.5],[-61,-39.5]];
 const YARD = [[-24,42],[24,42],[-24,68],[24,68]];                             // what is too big for the lab
+const rigs = await (await fetch('rigs.json')).json(), machines = new Set(), spawns = [];
 function exhibit(m, [x,z]) {
   const zup = m.id=='bikerack' || m.id=='pavilion';                             // these two files are drawn with Z up
   const mm = [].concat(typeof m.mm=='string' ? m.mm.split(' x ') : m.mm).map(Number); if (zup) [mm[1],mm[2]] = [mm[2],mm[1]];
   const [w,,d] = mm.map(v => v/1000), top = Math.max(w,d)>2 ? .12 : .8, key = 'ex:'+m.id;
   const stand = box(Math.max(.5,w+.2), top, Math.max(.5,d+.2), 'metal_plate', x, top/2, z, {tint:0x77808c, solid:true, tile:1, gain:2});
   label(m.name, x, top+mm[1]/1000+.35, z); contact(x, z, Math.max(.5,w+.2)*.8, Math.max(.5,d+.2)*.8);
-  let t = null, busy = false;
-  async function out() {
-    if (t || busy) return; busy = true; say(`fetching ${m.name}…`);
-    try {
-      const root = await model(await lib.data(m.id)); if (zup) root.rotation.x = -Math.PI/2;                // drawn with Z up: stand it up
-      const b = new T.Box3().setFromObject(root), c = b.getCenter(new T.Vector3());
-      t = thing(key, 'exhibit', m.name, x, z, 0);
-      root.scale.setScalar(.001); root.position.set(-c.x*.001, top-b.min.y*.001, -c.z*.001); t.body.add(root);
-      const parts = []; root.traverse(o => o.isMesh && parts.push({name:o.userData.part||o.name, cm3:o.userData.cm3||0, mesh:o}));
-      const material = parts[0].mesh.material, mkey = 'mod:'+m.id;
-      nameParts(parts);
-      const spec = {key, parts, model:root, body:t.body, centre:new T.Vector3(), frame:new T.Box3()};
-      let whole = null;
-      const flatten = () => {                                                  // standing there it is one mesh; the parts appear on the tablet
-        t.object.updateMatrixWorld(true); const to = t.body.matrixWorld.clone().invert();
-        if (whole) {t.body.remove(whole); whole.geometry.dispose()}
-        const geos = parts.map(p => {const g = p.mesh.geometry.clone().applyMatrix4(to.clone().multiply(p.mesh.matrixWorld)); for (const n of Object.keys(g.attributes)) if (n!='position' && n!='color') g.deleteAttribute(n); if (!g.index) g.setIndex([...Array(g.attributes.position.count).keys()]); return g});
-        whole = new T.Mesh(mergeGeometries(geos), material.clone()); t.body.add(whole); root.visible = false;
+  spawns.push(async () => {
+    const root = await model(await lib.data(m.id)); if (zup) root.rotation.x = -Math.PI/2;                // drawn with Z up: stand it up
+    const b = new T.Box3().setFromObject(root), c = b.getCenter(new T.Vector3());
+    const t = thing(key, 'exhibit', m.name, x, z, 0);
+    root.scale.setScalar(.001); root.position.set(-c.x*.001, top-b.min.y*.001, -c.z*.001); t.body.add(root);
+    const parts = []; root.traverse(o => o.isMesh && parts.push({name:o.userData.part||o.name, cm3:o.userData.cm3||0, mesh:o}));
+    const material = parts[0].mesh.material;
+    nameParts(parts);
+    const spec = {key, parts, model:root, body:t.body, centre:new T.Vector3(), frame:new T.Box3()};
+    const mach = rigs[m.id] && machine(m.id, rigs[m.id]), moving = mach?.moving || new Set();
+    t.object.updateMatrixWorld(true);
+    const to = t.body.matrixWorld.clone().invert(), inBody = to.clone().multiply(root.matrixWorld), outBody = inBody.clone().invert();
+    const merged = list => {                                                    // standing there it is a few meshes; the parts appear on the tablet
+      const geos = list.map(p => {const g = p.mesh.geometry.clone().applyMatrix4(to.clone().multiply(p.mesh.matrixWorld)); for (const n of Object.keys(g.attributes)) if (n!='position' && n!='color') g.deleteAttribute(n); if (!g.index) g.setIndex([...Array(g.attributes.position.count).keys()]); return g});
+      const mesh = new T.Mesh(mergeGeometries(geos), material.clone()); geos.forEach(g => g.dispose()); return mesh;
+    };
+    const stands = new T.Group(); t.body.add(stands);
+    const still = parts.filter((p,i) => !moving.has(i)), whole = still.length ? merged(still) : null;
+    const movers = mach ? mach.rig.motions.map(mo => merged(mo.p.map(i => parts[i]))) : [];
+    for (const mesh of movers) mesh.matrixAutoUpdate = false, mesh.raycast = () => {}, stands.add(mesh);
+    const hull = new T.Box3().setFromObject(root);                             // aiming tests the box, not every triangle
+    if (whole) stands.add(whole);
+    stands.children.forEach(mesh => mesh.raycast = () => {});
+    stands.children[0].raycast = function (rc, hits) {const at = rc.ray.intersectBox(hull, new T.Vector3()); if (at) {const distance = at.distanceTo(rc.ray.origin); if (distance>=rc.near && distance<=rc.far) hits.push({distance, point:at, object:this})}};
+    root.visible = false;
+    stands.children.forEach(lighten); parts.forEach(p => lighten(p.mesh));
+    const aimable = on => parts.forEach(p => p.mesh.raycast = on ? T.Mesh.prototype.raycast : () => {});   // hidden parts are not tested
+    aimable(false);
+    if (mach) {
+      // the parts on the tablet: each in its own place, then moved by its motion
+      const rel = parts.map(p => {p.mesh.updateWorldMatrix(true,false); return root.matrixWorld.clone().invert().multiply(p.mesh.parent.matrixWorld)});
+      const motionOf = []; mach.rig.motions.forEach((mo,n) => mo.p.forEach(i => motionOf[i] = n));
+      const back = rel.map(m => m.clone().invert());
+      Object.assign(spec, {machine:mach,
+        animate:() => {const poses = mach.poses(); parts.forEach((p,i) => {
+          const n = motionOf[i]; if (n===undefined) return;
+          p.mesh.updateMatrix(); p.mesh.matrix.premultiply(back[i].clone().multiply(poses[n]).multiply(rel[i])).decompose(p.mesh.position, p.mesh.quaternion, p.mesh.scale);
+        })},
+        look:i => ({moving:motionOf[i]!==undefined, tint:motionOf[i]===undefined ? null : mach.s.tint?.(motionOf[i])})});
+      mach.object = t.object;
+      mach.show = () => {                                                       // the same poses, on the meshes that stand in the world
+        const poses = mach.poses();
+        movers.forEach((mesh,n) => {mesh.matrix.copy(inBody).multiply(poses[n]).multiply(outBody); mesh.matrixWorldNeedsUpdate = true; const c = mach.s.tint?.(n); mesh.material.color.copy(material.color); if (c) mesh.material.color.multiply(new T.Color(...c))});
+        const ghost = mach.s.on && mach.s.xray && !!whole;                      // cut-away: see the parts work inside
+        if (whole && whole.material.transparent!=ghost) Object.assign(whole.material, {transparent:ghost, opacity:ghost ? .16 : 1, depthWrite:!ghost, needsUpdate:true});
       };
-      flatten();
-      inspectable(t, () => Object.assign(spec, {name:m.name, explode:true, fullForge:(i,name,mat) => toForge(key, i, `${m.name}: ${name}`, mat), object:t.object, show:on => {if (on) {root.visible = true; whole.visible = false; spec.frame.setFromObject(root).getCenter(spec.centre)} else {whole.visible = true; root.visible = false}},
-        info:`${mm.join(' x ')} mm · ${m.triangles.toLocaleString()} triangles\nshape data only: no motion or material in the file`,
-        more:[{label:'put away', run:() => {change(key,{out:0}); put()}}]}));
-      stand.userData.use = t.object.userData.use; say(`${m.name}: E to inspect`); stale(); sunMoved();
-    } catch (e) {say(e.message)}
-    busy = false;
-  }
-  function put() {
-    if (t) {scene.remove(t.object); things.splice(things.indexOf(t),1); t = null}
-    stand.userData.use = {label:() => 'bring out '+m.name, run:() => {change(key,{out:1}); out()}}; stale();
-  }
-  put(); hook(key, rec => rec.out ? out() : put());
+      mach.show();
+    }
+    inspectable(t, () => Object.assign(spec, {name:m.name, explode:true, fullForge:(i,name,mat) => toForge(key, i, `${m.name}: ${name}`, mat), object:t.object,
+      show:on => {aimable(on); if (on) {root.visible = true; stands.visible = false; spec.frame.setFromObject(root).getCenter(spec.centre)} else {stands.visible = true; root.visible = false}},
+      info:`${mm.join(' x ')} mm · ${m.triangles.toLocaleString()} triangles\n${mach ? mach.note : 'This CAD file has no separate moving parts: there is nothing to run.'}`}));
+    t.object.userData.use.label = () => (mach ? 'run ' : 'inspect ')+t.name;
+    stand.userData.use = t.object.userData.use; stale(); sunMoved();
+  });
   sources[key] = async () => {const root = await model(await lib.data(m.id)), list = []; root.traverse(o => o.isMesh && list.push(o)); return [list, 1]};
 }
+function lighten(mesh) {                                                       // flat lit: no normals, and colour in half the bytes
+  const g = mesh.geometry, col = g.attributes.color; g.deleteAttribute('normal');
+  if (col && !col.isFloat16BufferAttribute) g.setAttribute('color', new T.Float16BufferAttribute(Uint16Array.from(col.array, T.DataUtils.toHalfFloat), col.itemSize));
+}
+function runMachine(mach) {machines.add(mach); stale()}
+addEventListener('zygon-ready', async () => {                                   // every machine stands in its place from the start
+  let missed = 0;
+  for (const spawn of spawns) {try {await spawn()} catch (e) {missed++; console.warn(e)} await new Promise(ok => setTimeout(ok,30))}
+  if (missed) say(`${missed} machines could not be fetched: they will be there next time you are online`);
+  dispatchEvent(new CustomEvent('zygon-placed', {detail:missed}));              // the models that arrived are now in the browser database
+}, {once:true});
 {const free = {lab:[...SPOTS], yard:[...YARD]};
 for (const m of lib.models()) {const big = Math.max(...[].concat(typeof m.mm=='string' ? m.mm.split(' x ') : m.mm).map(Number))>2000, spot = free[big?'yard':'lab'].shift(); if (spot) exhibit(m, spot)}}
 
@@ -607,10 +653,10 @@ const shop = workshop({sources, store:{
   put:rec => change('proj:'+rec.id, {p:rec}), remove:id => change('proj:'+id, {p:null}),
   old:k => structuredClone(changes[k.replace('ex:','mod:')]?.m||{}),
 }});
-const inspector_ = inspector(T, {canvas:R.domElement, panel:$('panel'), dock:$('dock'), ink:$('ink'), shop, say:t => say(t), materials:databank.materials, tools:forgeTools({db:databank, redraw:() => stale()}), redraw:() => stale(), onClose:() => {document.body.classList.remove('inspecting'); cam.near = .1; cam.updateProjectionMatrix()}});
+const inspector_ = inspector(T, {run:m => runMachine(m), canvas:R.domElement, panel:$('panel'), dock:$('dock'), ink:$('ink'), shop, say:t => say(t), materials:databank.materials, tools:forgeTools({db:databank, redraw:() => stale()}), redraw:() => stale(), onClose:() => {labels.visible = signs.visible = true; document.body.classList.remove('inspecting'); cam.near = .1; cam.updateProjectionMatrix()}});
 R.localClippingEnabled = true;                                                  // for section cuts
 function inspect(spec) {
-  document.exitPointerLock(); Object.keys(keys).forEach(k => keys[k] = false); document.body.classList.add('inspecting'); $('ask').textContent = ''; pocket(); $('map').classList.remove('big');
+  document.exitPointerLock(); Object.keys(keys).forEach(k => keys[k] = false); document.body.classList.add('inspecting'); labels.visible = signs.visible = false; stale(); $('ask').textContent = ''; pocket(); $('map').classList.remove('big');
   inspector_.open(spec);
 }
 const inside = (x,z,r,[a,b,c,d]) => x>a-r && x<b+r && z>c-r && z<d+r;
@@ -626,7 +672,7 @@ function aim() {
   for (let o = hit?.object; o; o = o.parent) for (const k of ['use','grab']) if (o.userData[k]) {focus[k] ||= o.userData[k]; found ||= o}
   if (carried) found = null;
   if (found!=target) {target = found; dirty = true}
-  const keys_ = carried ? [['F','put down']] : [focus.use && ['E', focus.use.label()], focus.grab && !focus.use?.label().startsWith('bring') && ['F','pick up']].filter(Boolean);
+  const keys_ = carried ? [['F','put down']] : [focus.use && ['E', focus.use.label()], focus.grab && ['F','pick up']].filter(Boolean);
   const text = keys_.map(([k,t]) => k+'  '+t).join('\n');
   if ($('ask').textContent.replace(/\s+/g,' ')!=text.replace(/\s+/g,' ')) $('ask').replaceChildren(...keys_.flatMap(([k,t],n) => [n ? '\n' : '', Object.assign(document.createElement('kbd'),{textContent:k}), '  '+t]));
   place();
@@ -715,7 +761,7 @@ function phone(app) {
   const tab = (text, run) => mk('button',{textContent:text, onclick:run});
   const others = [...net.peers.values()].filter(p => p.data.readyState=='open').map(p => p.name);
   const screens = {
-    home:`Guild ${who.guild}\n${others.length+1} online: ${[who.name+' (you)',...others].join(', ')}`,
+    home:`${who.guest ? 'Playing solo' : 'Guild '+who.guild}\n${others.length+1} online: ${[who.name+' (you)',...others].join(', ')}`,
     chat:chat.join('\n') || 'No messages yet. Press Enter to write one.',
     link:'Linking your real phone is not built yet.\nThis screen is where it will pair.',
   };
@@ -956,7 +1002,7 @@ function tab(name) {
 }
 function settings(open, name='guild') {$('settings').hidden = !open; if (open) {document.exitPointerLock(); Object.keys(keys).forEach(k => keys[k] = false); pocket(); refresh(); tab(name)} else document.activeElement?.blur()}
 for (const b of document.querySelectorAll('#settings nav [data-tab]')) b.onclick = () => tab(b.dataset.tab);
-$('keys').replaceChildren(...[['W A S D','walk'],['Shift','run'],['Space','jump'],['C','crouch (hold)'],['E','use or inspect'],['F','pick up, put down'],['R','turn what you carry'],['Z','zoom (hold)'],['V','see your character'],['Q','quick wheel (hold)'],['P','phone'],['M','big map'],['Enter','chat'],['Tab','this menu']].flatMap(([k,t]) => [Object.assign(document.createElement('kbd'),{textContent:k}), Object.assign(document.createElement('span'),{textContent:t})]));
+$('keys').replaceChildren(...(touch ? [['left thumb','walk; push far to run'],['right thumb','look around'],['E use','use or inspect what glows'],['F pick up','pick up, put down'],['R turn','turn what you carry'],['jump','jump'],['crouch','crouch (tap again to stand)'],['zoom','zoom (hold)'],['view','see your character'],['wheel','wave, point, phone, tablet'],['tap the map','big map'],['chat','talk to your guild'],['☰ menu','this menu']] : [['W A S D','walk'],['Shift','run'],['Space','jump'],['C','crouch (hold)'],['E','use or inspect'],['F','pick up, put down'],['R','turn what you carry'],['Z','zoom (hold)'],['V','see your character'],['Q','quick wheel (hold)'],['P','phone'],['M','big map'],['Enter','chat'],['Tab','this menu']]).flatMap(([k,t]) => [Object.assign(document.createElement('kbd'),{textContent:k}), Object.assign(document.createElement('span'),{textContent:t})]));
 $('pickgender').hidden = !who.guest; $('logout').hidden = !!who.guest; $('mygender').value = who.gender;
 $('mygender').onchange = e => {who.setGender(e.target.value); shown = ''; scene.remove(self.g); self = avatar(who.name, who.gender); self.g.remove(self.g.children[1]); self.g.visible = false; makeArms(); refresh()};
 $('tv').querySelector('button').onclick = closeTv;
@@ -999,6 +1045,15 @@ setInterval(() => {
   const k = document.createElement('kbd'); k.textContent = h[touch ? 3 : 2]; coach.append(k, h[4]);
 }, 250);
 const clock = new T.Clock();
+async function sharpen() {                                                      // the full pictures arrive behind you, one at a time
+  for (const n of pictures) {
+    try {
+      const {head, bytes} = await unzx(await files.get(n)), t = n=='island_tree_02' ? treeTex : tex[n];
+      t.dispose(); t.image = {data:bytes, width:head.w, height:head.h}; t.needsUpdate = true; R.initTexture(t); t.image.data = null; stale();
+    } catch {break}                                                             // offline before it was saved: the small one stays
+  }
+  dispatchEvent(new Event('zygon-ready'));
+}
 function step(dt) {
   const busy = inspector_.spec, f = busy ? 0 : (keys.KeyW?1:0)-(keys.KeyS?1:0)-stick.y, s = busy ? 0 : (keys.KeyD?1:0)-(keys.KeyA?1:0)+stick.x;
   const low = !busy && !!keys.KeyC, speed = low ? prefs.walk*.4 : keys.ShiftLeft||keys.ShiftRight ? prefs.walk*2.2 : prefs.walk, x0 = me.x, z0 = me.z;
@@ -1030,7 +1085,12 @@ function step(dt) {
   if (!busy && (prefs.third || mirrors.some(k => k.m.visible))) bend(self, +low, hop>.02 ? 1 : 0, dt, () => animate(self, went/(dt||1), f<0, dt), holding());
   const running = went/(dt||1)>prefs.walk*1.4 ? 1 : 0;                        // running opens the view a little
   if (wide!=running) {wide = Math.abs(running-wide)<.01 ? running : wide+(running-wide)*Math.min(1,dt*6); dirty = true}
-  moveHands(dt, went, speed); inspector_.tick();
+  moveHands(dt, went, speed);
+  for (const m of machines) {
+    const going = m.tick(dt); m.show(); dirty = true;
+    if (!going) machines.delete(m);
+  }
+  inspector_.tick(dt);
 }
 function draw() {
   let back = 0;                                                                 // chase camera stops short of walls
@@ -1069,7 +1129,7 @@ function stats() {
 }
 function hud() {
   const online = [...net.peers.values()].filter(p => p.data.readyState=='open').length+1;
-  $('hud').textContent = `guild ${who.guild} · ${online}/5 online` + (who.visit ? ' · visiting' : '');
+  $('hud').textContent = (who.guest ? 'playing solo' : `guild ${who.guild} · ${online}/5 online`) + (who.visit ? ' · visiting' : '');
 }
 window.ZY = {who, press, inspector:inspector_, lib, inspect, stick, get focus() {return focus}, mates, self:() => self, arms:() => arms, wheel, play, get target() {return target}, sunMoved, quality, avatar, takePhone, bend, keys, openForge, bench, prefs, me, things, parts, act, changes, info:R.info, get alone() {return alone}, net, scene, look:(y,p=0) => {yaw = y; pitch = p; dirty = true}, get drawn() {return drawn}, get prompt() {return $('ask').textContent}};
 let settled = true;
@@ -1081,5 +1141,6 @@ function keepUp() {
 function resize(k) {soft = k; onresize()}
 const loop = () => {step(Math.min(clock.getDelta(),.05)); if (!active.length && !settled) aim(); settled = !active.length; keepUp(); if (dirty) {dirty = false; draw()}};
 R.setAnimationLoop(loop); showBench();
+setTimeout(() => {loading.remove(); sharpen()}, 60);                           // the world is on screen: now fetch the fine detail
 setInterval(hud,500);
 </script>

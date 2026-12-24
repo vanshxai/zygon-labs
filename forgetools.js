@@ -25,8 +25,8 @@ export function written(tex, node=el('div', {className:'hand'})) {
 // where a part stands: its change on top of its own place (and pushed out from the middle when exploded)
 export function pose(p, rec, k=0, middle, spin) {
   const [x,y,z,rx,ry,rz,s] = rec||NONE;
-  p.mesh.geometry.computeBoundingBox();
-  p.mid ||= p.mesh.geometry.boundingBox.getCenter(new T.Vector3()); p.home ||= p.mesh.position.clone();
+  if (!p.mid) {p.mesh.geometry.computeBoundingBox(); p.mid = p.mesh.geometry.boundingBox.getCenter(new T.Vector3())}
+  p.home ||= p.mesh.position.clone();
   const d = Math.PI/180, q = new T.Quaternion().setFromEuler(new T.Euler(rx*d, ry*d, rz*d));
   if (spin) q.multiply(spin);                                                    // it turns about its own middle
   p.mesh.quaternion.copy(q); p.mesh.scale.setScalar(s);

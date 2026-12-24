@@ -54,3 +54,15 @@ body.touch #dock{left:24px;right:24px;top:28px;transform:none;flex-direction:row
 @media (max-width:700px){body.inspecting #panel{left:24px;right:24px;top:auto;bottom:24px;width:auto;height:44vh}
 body #dock{left:24px;right:24px;top:28px;transform:none;flex-direction:row;max-height:none;padding:4px}body #dock button{flex:none}body #dock hr{display:none}
 body.inspecting #coach{top:auto;bottom:calc(44vh + 30px);left:50%}}
+#loading{position:fixed;inset:0;z-index:8;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;background:#090d15;color:#f2f5fa;font:14px -apple-system,'Segoe UI',system-ui,sans-serif;text-align:center;padding:24px}
+#loading b{font-size:28px;letter-spacing:.12em}#loading i{position:static;margin:0;border-radius:8px;width:min(320px,80vw);height:8px;border-radius:8px;background:#ffffff1c;overflow:hidden}#loading s{display:block;height:100%;width:0;background:#0a84ff;transition:width .2s}#loading small{opacity:.55}
+/* nothing floats over an open menu, and nothing is cut off on small or touch screens */
+body:has(#settings:not([hidden])) #coach,body:has(#tv:not([hidden])) #coach,body:has(#wheel:not([hidden])) #coach,body:has(#phone.up) #coach,body:has(#map.big) #coach{display:none}
+body.touch #dock{flex-wrap:wrap;justify-content:center;overflow:visible}body.touch.inspecting #panel{box-sizing:border-box}body.touch.inspecting #coach{top:142px;bottom:auto;left:50%}
+@media (max-width:700px){body #dock{flex-wrap:wrap;justify-content:center;overflow:visible}body.inspecting #panel{box-sizing:border-box}body.inspecting #coach{top:142px;bottom:auto;left:50%}
+#tablet::before,#tablet::after{display:none}#touch{width:min(560px,94vw)}}
+@media (max-width:620px){body.touch:not(.inspecting) #coach{top:182px}}
+/* machine controls */
+#panel label.ctl{display:flex;flex-direction:column;align-items:stretch;gap:2px}#panel label.ctl span{display:flex;justify-content:space-between;gap:8px}#panel label.ctl input[type=range]{max-width:none;width:100%;margin:4px 0}
+#panel button.power{background:var(--accent);border-color:transparent;font-weight:600;font-size:15px;min-height:42px}#panel .card pre{margin:0;white-space:pre-wrap;color:var(--text);font-variant-numeric:tabular-nums}#panel .math{font-size:13px;overflow-x:auto}
+@media (max-width:900px){body.inspecting:has(#panel .power) #coach{display:none}}

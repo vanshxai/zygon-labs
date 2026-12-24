@@ -39,14 +39,19 @@ export async function assets(progress) {
   const manifest = await res.json(), wanted = new Set(Object.entries(manifest).map(([n,h]) => new URL(`data/${n}.zx?v=${h}`, location.href).href));
   for (const r of await cache.keys()) if (r.url.includes('/data/') && !wanted.has(r.url)) await cache.delete(r);
   let fetched = 0, kept = 0;
+  async function download(url, name) {                                          // counted as it arrives, so the bar moves
+    const res = await fetch(url); if (!res.ok) throw new Error('missing '+name);
+    const reader = res.body.getReader(), parts = [];
+    for (let r; !(r = await reader.read()).done;) {parts.push(r.value); progress(r.value.length)}
+    const whole = new Blob(parts); await cache.put(url, new Response(whole)); return whole.arrayBuffer();
+  }
   return {
     stats:() => ({fetched, kept}),
     async get(name) {
       const url = `data/${name}.zx?v=${manifest[name]}`;
-      let hit = await cache.match(url);
-      if (hit) kept++; else {fetched++; hit = await fetch(url); if (!hit.ok) throw new Error('missing '+name); await cache.put(url, hit.clone())}
-      progress(`${kept+fetched}/${wanted.size} ${name} (${fetched} downloaded, ${kept} from your browser)`);
-      return hit.arrayBuffer();
+      const hit = await cache.match(url);
+      if (!hit) {fetched++; return download(url, name).catch(() => download(url, name))}      // one more try on a shaky line
+      kept++; const bytes = await hit.arrayBuffer(); progress(bytes.byteLength); return bytes;
     },
   };
 }

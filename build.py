@@ -5,7 +5,13 @@ from PIL import Image
 import server
 
 ROOT, OUT = server.ROOT, os.path.join(server.ROOT, "public")
-MANIFEST = {}
+MANIFEST, SIZES = {}, {}
+
+
+def preview(name, im):
+    """a few kilobytes that stand in until the full picture has arrived"""
+    small = im.resize((256, 128) if name == "sky" else (64, 64), Image.LANCZOS)
+    write("p_" + name, {"w": small.width, "h": small.height}, small.tobytes())
 
 
 def write(name, head, data):
@@ -19,6 +25,7 @@ def write(name, head, data):
     back = np.round(np.exp((np.frombuffer(raw, np.uint8, n).astype(np.uint16) | np.frombuffer(raw, np.uint8, n, n).astype(np.uint16) << 8) * server.K) - 1).astype(np.uint8)
     assert back.tobytes() == data, name
     MANIFEST[name] = hashlib.sha256(blob).hexdigest()[:16]
+    SIZES[name] = len(blob)
     print(f"{name:24s}{len(blob)/1e6:7.1f} MB", flush=True)
 
 
@@ -26,12 +33,12 @@ os.makedirs(os.path.join(OUT, "data"), exist_ok=True)
 world = server.world()
 for name in world["textures"]:
     im = Image.open(os.path.join(ROOT, "assets", "tex", name + ".jpg")).convert("RGBA").resize((2048, 1024) if name == "sky" else (768, 768), Image.LANCZOS)
-    write(name, {"w": im.width, "h": im.height}, im.tobytes())
+    write(name, {"w": im.width, "h": im.height}, im.tobytes()); preview(name, im)
 head, codes = None, None
 blob = open(os.path.join(ROOT, "data", "island_tree_02.zx"), "rb").read(); n = struct.unpack("<I", blob[:4])[0]; head = json.loads(blob[4:4 + n])
 pixels = np.round(np.exp(np.frombuffer(zlib.decompress(blob[4 + n:]), "<u2") * server.K) - 1).astype(np.uint8)
 tree = Image.frombuffer("RGBA", (head["w"], head["h"]), pixels.tobytes()).resize((head["w"] // 2, head["h"] // 2), Image.LANCZOS)
-write("island_tree_02", {"w": tree.width, "h": tree.height}, tree.tobytes())
+write("island_tree_02", {"w": tree.width, "h": tree.height}, tree.tobytes()); preview("island_tree_02", tree)
 def unused(path):
     """light is baked from the colour picture alone, so the bump and roughness pictures are never drawn: send a dot instead"""
     if not any(k in os.path.basename(path) for k in ("_nor", "_arm", "_rough")): return None
@@ -85,9 +92,10 @@ for asset in world["assets"]:
     write("m_" + asset, {"files": files}, data)
 
 world["tree"] = json.load(open(os.path.join(ROOT, "data", "island_tree_02.json")))
+world["sizes"] = SIZES
 json.dump(world, open(os.path.join(OUT, "world.json"), "w"))
 json.dump(MANIFEST, open(os.path.join(OUT, "manifest.json"), "w"), indent=1)
-for f in ("index.html", "cloud.js", "airbag.js", "inspect.js", "forgetools.js", "forgeproject.js", "ui.css", "library.js", "config.js", "sw.js", "offline.js", "app.webmanifest", "icon-192.png", "icon-512.png", "convert_vehicles.py", os.path.join("assets", "SOURCES.txt")): shutil.copy(os.path.join(ROOT, f), OUT)
+for f in ("index.html", "cloud.js", "airbag.js", "inspect.js", "forgetools.js", "forgeproject.js", "machine.js", "rigs.json", "ui.css", "library.js", "config.js", "sw.js", "offline.js", "app.webmanifest", "icon-192.png", "icon-512.png", "convert_vehicles.py", os.path.join("assets", "SOURCES.txt")): shutil.copy(os.path.join(ROOT, f), OUT)
 shutil.copytree(os.path.join(ROOT, "forge"), os.path.join(OUT, "forge"), dirs_exist_ok=True)
 shutil.copy(os.path.join(ROOT, "assets", "models", "male", "LICENSE.md"), os.path.join(OUT, "LICENSE-characters-MIT.md"))
 if os.path.exists(os.path.join(OUT, "LICENSE-jet-GPL.txt")): os.remove(os.path.join(OUT, "LICENSE-jet-GPL.txt"))

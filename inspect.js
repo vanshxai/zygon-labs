@@ -1,9 +1,9 @@
 // The tablet: the camera circles one object (drag, wheel or pinch). The "inspect" tab shows the real machine; the
 // "Zygon Forge" tab shows a project copy of it as a blueprint, which you edit with the pen. The machine stays as it is.
-import {pose} from './forgetools.js';
+import {pose, written} from './forgetools.js';
 import {strokeShape} from './forgeproject.js';
 
-export function inspector(T, {canvas, panel, dock, ink, materials, tools, shop, redraw, onClose, say}) {
+export function inspector(T, {canvas, panel, dock, ink, materials, tools, shop, redraw, onClose, say, run}) {
   let cur = null;
   const centre = new T.Vector3(), ray = new T.Raycaster(), pointers = new Map(), plane = new T.Plane();
   const el = (tag, props={}, ...kids) => {const e = Object.assign(document.createElement(tag), props); e.append(...kids); return e};
@@ -74,7 +74,7 @@ export function inspector(T, {canvas, panel, dock, ink, materials, tools, shop, 
   }
   function build() {
     const {spec} = cur, forging = !!spec.blue;
-    cur.live = null; cur.detail = null;
+    cur.live = null; cur.detail = null; cur.run = null;
     const kids = [el('div', {className:'title'}, el('b', {textContent:forging ? 'ZYGON FORGE' : spec.name}), button('Done', close, 'done'))];
     if (home().key) kids.push(el('div', {className:'tabs'},
       button('Inspect', () => forging && swap(() => Promise.resolve(spec.home)), forging ? '' : 'on'),
@@ -82,6 +82,7 @@ export function inspector(T, {canvas, panel, dock, ink, materials, tools, shop, 
     const view = () => card(slider('explode', cur.k, explode), ...cutter());
     if (forging) kids.push(...(cur.picked ? [...tools.panel(cur), ...projectCard(), view()] : [...projectCard(), view(), ...tools.panel(cur)]));
     else {
+      if (spec.machine) kids.push(...machineCards(spec.machine));
       if (spec.info) kids.push(el('div', {className:'dim', textContent:spec.info}));
       if (spec.explode) kids.push(card(slider('explode', cur.k, explode), ...cutter(),
           el('label', {}, 'see through the rest', el('input', {type:'checkbox', checked:cur.ghost, onchange:e => {cur.ghost = e.target.checked; paint()}}))),
@@ -97,6 +98,18 @@ export function inspector(T, {canvas, panel, dock, ink, materials, tools, shop, 
     const top = panel.scrollTop; panel.replaceChildren(...kids); panel.scrollTop = top; detail(); tooldock();
     cur.picked?.row?.classList.add('on');
   }
+  function machineCards(m) {                         // start it, work the controls, read the numbers and the formulas
+    const s = m.s, sliders = m.controls.map(c => {
+      const value = el('b', {textContent:''}), shown = () => value.textContent = `${s[c.key].toFixed(c.digits)} ${c.unit}`; shown();
+      return el('label', {className:'ctl'}, el('span', {}, c.label, value), el('input', {type:'range', min:c.min, max:c.max, step:c.step, value:s[c.key], oninput:e => {s[c.key] = +e.target.value; shown(); run(m)}}));
+    });
+    cur.run = {m, readout:el('pre', {textContent:m.read()}), math:el('div', {className:'math'}), at:0};
+    math();
+    const power = button(s.on ? '■ Stop' : '▶ Start', () => {m.start(!s.on); power.textContent = s.on ? '■ Stop' : '▶ Start'; run(m); paint()}, 'power');
+    const see = el('label', {}, 'cut-away while running', el('input', {type:'checkbox', checked:s.xray, onchange:e => {s.xray = e.target.checked; run(m); paint()}}));
+    return [card(power, ...sliders, see, cur.run.readout), card(cur.run.math)];
+  }
+  function math() {cur.run.math.replaceChildren(...cur.run.m.formulas().map(t => written(t)))}
   const cutter = () => !cur.spec.explode ? [] : [slider('section cut', cur.cutAt, v => cut(cur.axis, v)),
     el('select', {onchange:e => {cur.axis = +e.target.value; cut(cur.axis, cur.cutAt)}}, ...['cut along length (x)','cut from the top (y)','cut from the side (z)'].map((t,i) => new Option(t,i,false,i==cur.axis)))];
   function projectCard() {
@@ -130,7 +143,9 @@ export function inspector(T, {canvas, panel, dock, ink, materials, tools, shop, 
   }
   const undo = () => cur.spec.history.length ? swap(() => cur.spec.undo()) : say('nothing to undo');
 
-  function layout() {for (const p of cur.spec.parts) pose(p, cur.spec.mods && tools.modOf(cur.spec,p), cur.k, cur.middle); redraw()}
+  function layout() {for (const p of cur.spec.parts) pose(p, cur.spec.mods && tools.modOf(cur.spec,p)); cur.spec.animate?.();
+    if (cur.k && cur.middle) for (const p of cur.spec.parts) p.mesh.position.addScaledVector(p.mid.clone().sub(cur.middle), cur.k*1.8);
+    redraw()}
   function explode(k) {cur.k = k; layout()}
   function cut(axis, v) {                             // a real section: everything past the plane is not drawn
     cur.cutAt = v;
@@ -150,10 +165,12 @@ export function inspector(T, {canvas, panel, dock, ink, materials, tools, shop, 
   }
   function paint() {
     const chosen = cur.picked ? new Set(meshes(cur.picked.mesh)) : new Set(), blue = cur.spec.blue;
+    const mach = !blue && cur.spec.machine, index = mach && new Map(cur.spec.parts.map((p,i) => [p.mesh,i]));
     for (const m of cur.all) {
-      const on = chosen.has(m), faded = cur.ghost && !on, mat = m.material;
+      const look = mach && index.has(m) ? cur.spec.look(index.get(m)) : null;
+      const on = chosen.has(m), faded = !on && (cur.ghost || !!(look && mach.s.on && mach.s.xray && !look.moving)), mat = m.material;
       if (blue) {mat.color.set(on ? 0xffb347 : cur.solid ? 0x1b6f8c : 0x0b5c74); mat.opacity = on ? .7 : cur.solid ? 1 : .14; mat.transparent = mat.opacity<1; mat.depthWrite = !mat.transparent}
-      else {mat.color.copy(cur.base.get(m)); if (on) mat.color.lerp(new T.Color(1,.45,0), .75); mat.transparent = faded; mat.opacity = faded ? .08 : 1; mat.depthWrite = !faded}
+      else {mat.color.copy(cur.base.get(m)); if (look?.tint) mat.color.multiply(new T.Color(...look.tint)); if (on) mat.color.lerp(new T.Color(1,.45,0), .75); mat.transparent = faded; mat.opacity = faded ? .08 : 1; mat.depthWrite = !faded}
       mat.needsUpdate = true;
     }
     redraw();
@@ -284,5 +301,10 @@ export function inspector(T, {canvas, panel, dock, ink, materials, tools, shop, 
 
   return {open, close, camera:cam => {cam_ = cam; camera(cam)}, get spec() {return cur?.spec}, get blue() {return cur?.spec.blue ? {grid, object:cur.spec.object} : null},
           pick, get state() {return cur},
-          tick() {if (cur?.spec.blue) tools.tick(cur); if (cur?.live && cur.spec.text) {const t = cur.spec.text(); if (cur.live.textContent!=t) cur.live.textContent = t}}};
+          tick(dt) {if (cur?.spec.blue) tools.tick(cur);
+          const r = cur && !cur.spec.blue && cur.run;
+          if (r && (r.m.s.on || r.m.s.w>0)) {
+            layout();
+            r.at += dt; if (r.at>.2) {r.at = 0; r.readout.textContent = r.m.read(); math(); paint()}
+          } if (cur?.live && cur.spec.text) {const t = cur.spec.text(); if (cur.live.textContent!=t) cur.live.textContent = t}}};
 }

@@ -1,6 +1,6 @@
 // Saves the whole game on this device, so it starts and plays with no network, and offers to install it as an app.
 const ADDONS = 'https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/', SQL = 'https://cdnjs.cloudflare.com/ajax/libs/sql.js/1.10.3/';
-const START = ['./', 'index.html', 'app.webmanifest', 'icon-192.png', 'icon-512.png', 'ui.css', 'offline.js', 'config.js', 'cloud.js', 'airbag.js', 'inspect.js', 'forgetools.js', 'forgeproject.js', 'library.js',
+const START = ['./', 'index.html', 'app.webmanifest', 'icon-192.png', 'icon-512.png', 'ui.css', 'offline.js', 'config.js', 'cloud.js', 'airbag.js', 'inspect.js', 'forgetools.js', 'forgeproject.js', 'machine.js', 'rigs.json', 'library.js',
   'world.json', 'manifest.json', 'models/catalog.json', 'forge/index.html', 'forge/bank.js', 'forge/shapes.js', 'forge/sim.js', 'forge/data/databank.json', 'forge/models/arm-v1.json',
   'https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js', 'https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.mjs', 'https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css',
   'https://fonts.googleapis.com/css2?family=Kalam&display=swap', SQL+'sql-wasm.js', SQL+'sql-wasm.wasm',
@@ -8,11 +8,9 @@ const START = ['./', 'index.html', 'app.webmanifest', 'icon-192.png', 'icon-512.
 const state = document.getElementById('offline'), button = document.getElementById('install');
 const say = t => {if (state) state.textContent = t};
 
-async function keepAll() {
+async function keepAll(unfetched=0) {
   const cache = await caches.open('zygon-app'), seen = new Set(), queue = START.map(u => new URL(u, location.href).href);
-  const models = await fetch('models/catalog.json', {cache:'no-cache'}).then(r => r.json()).catch(() => []);
-  for (const m of models) queue.push(new URL(`models/${m.id}.zx?v=${m.hash}`, location.href).href);
-  let done = 0, missed = 0;
+  let done = 0, missed = unfetched;
   while (queue.length) {
     const url = queue.shift(); if (seen.has(url)) continue; seen.add(url);
     say(`saving for offline play… ${done++}/${done+queue.length}`);
@@ -26,12 +24,12 @@ async function keepAll() {
       }
     } catch {missed++}
   }
-  for (const r of await cache.keys()) if (r.url.includes('/models/') && r.url.includes('?v=') && !seen.has(r.url)) await cache.delete(r);   // old model versions
+  for (const r of await cache.keys()) if (/\/models\/[^/]+\.zx/.test(r.url)) await cache.delete(r);   // models live in the database only: no second copy
   say(missed ? `${missed} files not saved yet: they will be tried again next time you are online` : 'ready: this device can play without internet');
 }
 
 if ('serviceWorker' in navigator) {
-  navigator.serviceWorker.register('sw.js').then(() => navigator.storage?.persist?.()).then(() => navigator.onLine ? keepAll() : say('playing offline'))
+  navigator.serviceWorker.register('sw.js').then(() => navigator.storage?.persist?.()).then(() => {if (!navigator.onLine) return say('playing offline'); say('will save once the world has loaded'); addEventListener('zygon-placed', e => keepAll(e.detail), {once:true})})
     .catch(() => say('this browser cannot keep the game for offline play'));
 } else say('this browser cannot keep the game for offline play');
 
