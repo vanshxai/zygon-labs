@@ -65,27 +65,43 @@ async function rpc(fn, args) {
   return data;
 }
 // without a server the same rules run in this browser only (test mode)
-const load = async guild => await db.get('me','g:'+guild) || {owner:null, users:{}};
-const listed = g => Object.entries(g.users).filter(([,u]) => !u.removed).map(([name,u]) => ({name, home:u.home, gender:u.gender, owner:name==g.owner, ip:null}));
-async function localLogin(name, password, guild, gender, home) {
-  const g = await load(guild), mine = await hash(password, guild+'/'+name);
-  let u = g.users[name];
-  if (u?.removed) throw new Error('the guild owner removed this name');
+const load = async guild => await db.get('me','g:'+guild);
+const listed = g => Object.entries(g.users).filter(([,u]) => !u.removed).map(([name,u]) => ({name, home:u.home, gender:u.gender, owner:name==g.owner, ip:null, active:Date.now()-u.seen<45000}));
+async function localLogin(create, name, password, code, gender) {
+  if (create) {let n = 1; while (await load(String(n))) n++; code = String(n)}              // 1, 2, 3 ...
+  const g = create ? {owner:name, users:{}} : await load(code);
+  if (!g) throw new Error('no guild has that ID');
+  const mine = await hash(password, code+'/'+name), u = g.users[name];
+  if (u?.removed) throw new Error('the guild leader removed this name');
   if (u && u.hash!==mine) throw new Error('wrong password');
   if (!u && listed(g).length>=5) throw new Error('this guild already has 5 members');
-  if (!(u?.gender||gender) || !(u?.home||home)) return {need:true, taken:listed(g).map(m => m.home)};
-  u = g.users[name] = {hash:mine, gender:u?.gender||gender, home:u?.home||home}; g.owner ||= name;
-  await db.put('me','g:'+guild,g);
-  return {room:'local-'+guild, ip:null, token:null, gender:u.gender, home:u.home, owner:g.owner==name};
+  const home = u ? u.home : HOMES.find(h => !listed(g).some(m => m.home==h));
+  g.users[name] = {hash:mine, gender, home, seen:Date.now()};
+  await db.put('me','g:'+code,g);
+  return {guild:code, name, room:'local-'+code, ip:null, token:null, gender, home, owner:g.owner==name};
 }
 function account(name, guild, a) {
   const me = {...a, name, guild};
   const change = async fn => {const g = await load(guild); fn(g); await db.put('me','g:'+guild,g)};
-  me.members = async () => supabase ? rpc('zygon_members', {p_token:a.token}) : listed(await load(guild));
+  me.members = async () => {
+    if (supabase) return rpc('zygon_members', {p_token:a.token});
+    const g = await load(guild); if (g.users[name].removed) return [];
+    g.users[name].seen = Date.now(); await db.put('me','g:'+guild,g); return listed(g);
+  };
   me.setHome = async home => {
     if (supabase) await rpc('zygon_set_home', {p_token:a.token, p_home:home});
     else {if (listed(await load(guild)).some(m => m.home==home && m.name!=name)) throw new Error('that home is taken'); await change(g => g.users[name].home = home)}
     me.home = home;
+  };
+  me.isOpen = async () => supabase ? rpc('zygon_open', {p_token:a.token, p_open:null}) : !!(await load(guild)).open;
+  me.setOpen = async open => supabase ? rpc('zygon_open', {p_token:a.token, p_open:open}) : change(g => {g.open = open});
+  // visiting: remember who you are for one reload, then join the other guild's room as a visitor
+  me.go = async other => {
+    let room = 'local-'+other;
+    if (other==guild) throw new Error('that is your own guild');
+    if (supabase) room = (await rpc('zygon_visit', {p_token:a.token, p_guild:other})).room;
+    else if (!(await load(other))?.open) throw new Error('that guild is not open to visitors');
+    sessionStorage.setItem('zygon-visit', JSON.stringify({name, guild, a, other, room})); location.reload();
   };
   me.remove = async other => supabase ? rpc('zygon_remove', {p_token:a.token, p_name:other}) : change(g => {g.users[other].removed = true; g.users[other].home = null});
   return me;
@@ -100,62 +116,72 @@ function guest() {
   me.setGender = gender => save({gender});
   return me;
 }
+function visiting({name, guild, a, other, room}) {
+  const me = account(name, guild, a);
+  const back = () => {sessionStorage.setItem('zygon-return', JSON.stringify({name, guild, a})); sessionStorage.removeItem('zygon-visit'); location.reload()};
+  return Object.assign(me, {guild:other, room, owner:false, visit:true, leave:back, members:async () => [{name, gender:me.gender, here:true}]});
+}
 export function login() {
+  const visit = JSON.parse(sessionStorage.getItem('zygon-visit')||'null'), home = JSON.parse(sessionStorage.getItem('zygon-return')||'null');
+  if (visit || home) {sessionStorage.removeItem('zygon-return'); document.getElementById('login').remove(); return visit ? visiting(visit) : account(home.name, home.guild, home.a)}
   if (CONFIG.guest) {document.getElementById('login').remove(); return guest()}
-  const form = document.getElementById('login'), [name, password, guild] = form.querySelectorAll('input'), [gender, home] = form.querySelectorAll('select'), extra = form.querySelector('fieldset'), error = form.querySelector('output');
+  const form = document.getElementById('login'), [name, password, code] = form.querySelectorAll('input:not([type=radio])'), gender = form.querySelector('select');
+  const enter = form.querySelector('#enter'), error = form.querySelector('output'), creating = () => form.mode.value=='create';
   if (!supabase) form.querySelector('small').textContent = 'Test mode: your login and changes stay in this browser.';
-  const last = JSON.parse(localStorage.getItem('zygon-last')||'{}'); name.value = last.name||''; guild.value = last.guild||'';
-  [name,guild].forEach(i => i.oninput = () => {extra.hidden = true; gender.required = home.required = false});
-  return new Promise(done => form.onsubmit = async e => {
-    e.preventDefault(); error.textContent = 'checking…';
-    try {
-      const n = name.value.trim(), g = guild.value.trim().toLowerCase(), g_ = extra.hidden ? null : gender.value, h = extra.hidden ? null : home.value;
-      const a = supabase ? await rpc('zygon_login', {p_name:n, p_password:password.value, p_guild:g, p_gender:g_, p_home:h}) : await localLogin(n, password.value, g, g_, h);
-      if (a.need) {
-        home.replaceChildren(new Option('choose your home',''), ...HOMES.filter(x => !a.taken.includes(x)).map(x => new Option(x)));
-        extra.hidden = false; gender.required = home.required = true; error.textContent = 'New here: choose your character and your home.'; return;
-      }
-      localStorage.setItem('zygon-last', JSON.stringify({name:n, guild:g})); password.value = ''; form.remove(); done(account(n, g, a));
-    } catch (err) {error.textContent = err.message}
+  const last = JSON.parse(localStorage.getItem('zygon-last')||'{}'); name.value = last.name||''; code.value = last.guild||''; gender.value = last.gender||'';
+  form.mode.value = last.guild ? 'join' : 'create';
+  const show = () => {code.hidden = creating(); code.required = !creating(); enter.textContent = creating() ? 'create my guild' : 'join guild'; error.textContent = ''};
+  form.querySelectorAll('[type=radio]').forEach(r => r.onchange = show); show();
+  return new Promise(done => {
+    let ready = null;                                                           // a new guild: show its ID before going in
+    form.onsubmit = async e => {
+      e.preventDefault(); if (ready) {form.remove(); return done(ready)}
+      error.textContent = 'checking…'; enter.disabled = true;
+      try {
+        const n = name.value.trim(), c = code.value.trim().toUpperCase(), g = gender.value, create = creating();
+        const a = supabase ? await rpc(create ? 'zygon_create' : 'zygon_join', {p_name:n, p_password:password.value, p_gender:g, ...(create ? {} : {p_guild:c})})
+          : await localLogin(create, n, password.value, c, g);
+        localStorage.setItem('zygon-last', JSON.stringify({name:n, guild:a.guild, gender:g})); password.value = '';
+        const me = account(n, a.guild, a);
+        if (!create) {form.remove(); return done(me)}
+        ready = me; form.querySelectorAll('input, select, label, small').forEach(x => {x.hidden = true; x.required = false});
+        error.textContent = `Your guild ID is ${a.guild}. Share it with up to 4 people. You are the leader.`; enter.textContent = 'enter';
+      } catch (err) {error.textContent = err.message}
+      enter.disabled = false;
+    };
   });
 }
 
 // ---- the guild mesh: browsers talk straight to each other (WebRTC). The room channel only introduces them.
 export function team(who, on) {
-  const id = crypto.randomUUID(), peers = new Map(), incoming = new Map();
+  const id = crypto.randomUUID(), peers = new Map();
   let stream = null, signal;
-  const tell = m => signal({...m, from:id, name:who.name, gender:who.gender});
+  const tell = m => signal({...m, from:id, name:who.name, gender:who.gender, visitor:!!who.visit});
 
-  function connect(other, name, gender) {
+  function connect(other, name, gender, visitor) {
     if (peers.has(other)) return peers.get(other);
-    if (peers.size>=4) return null;                                             // a guild is five
+    if (peers.size>=(visitor||who.visit ? 9 : 4) || (visitor && who.visit)) return null;       // five, plus visitors
     const pc = new RTCPeerConnection({iceServers:CONFIG.ice}), polite = id<other;
     const data = pc.createDataChannel('data',{negotiated:true,id:0}), fast = pc.createDataChannel('pos',{negotiated:true,id:1,ordered:false,maxRetransmits:0});
-    data.binaryType = 'arraybuffer';
-    const p = {pc, data, fast, name, gender, making:false, ignore:false};
+    const p = {pc, data, fast, name, gender, visitor, making:false, ignore:false};
     peers.set(other,p);
     pc.onnegotiationneeded = async () => {try {p.making = true; await pc.setLocalDescription(); tell({to:other, sdp:pc.localDescription})} finally {p.making = false}};
     pc.onicecandidate = e => e.candidate && tell({to:other, ice:e.candidate});
     pc.ontrack = e => on.media(other, p.name, e.streams[0]);
     pc.onconnectionstatechange = () => {if (['failed','closed'].includes(pc.connectionState)) drop(other)};
-    data.onopen = () => on.join(other, p.name, p.gender);
+    data.onopen = () => on.join(other, p.name, p.gender, visitor);
     data.onclose = () => drop(other);
     fast.onmessage = e => on.message(other, p.name, JSON.parse(e.data));
-    data.onmessage = e => {
-      if (typeof e.data=='string') {const m = JSON.parse(e.data); if (m.t=='file') incoming.set(other, {...m, bytes:new Uint8Array(m.size), at:0}); else on.message(other, p.name, m); return}
-      const f = incoming.get(other); if (!f || f.at+e.data.byteLength>f.size) return;
-      f.bytes.set(new Uint8Array(e.data), f.at); f.at += e.data.byteLength;
-      if (f.at==f.size) {incoming.delete(other); on.file(f.id, f.name, f.bytes)}
-    };
-    stream?.getTracks().forEach(t => pc.addTrack(t,stream));
+    data.onmessage = e => on.message(other, p.name, JSON.parse(e.data));
+    if (!visitor) stream?.getTracks().forEach(t => pc.addTrack(t,stream));        // your camera is for your own guild
     return p;
   }
   function drop(other) {const p = peers.get(other); if (!p) return; peers.delete(other); p.pc.close(); on.leave(other)}
 
   async function heard(m) {
     if (m.from===id || (m.to && m.to!==id)) return;
-    if (m.hello) {if (!m.to) tell({to:m.from, hello:1}); connect(m.from, m.name, m.gender); return}
-    const p = connect(m.from, m.name, m.gender); if (!p) return;
+    if (m.hello) {if (!m.to) tell({to:m.from, hello:1}); connect(m.from, m.name, m.gender, m.visitor); return}
+    const p = connect(m.from, m.name, m.gender, m.visitor); if (!p) return;
     const {pc} = p;
     if (m.sdp) {
       const clash = m.sdp.type=='offer' && (p.making || pc.signalingState!='stable');
@@ -175,24 +201,14 @@ export function team(who, on) {
     channel.onmessage = e => heard(e.data); tell({hello:1});
   }
 
-  const sendTo = async (p, file, name, bytes) => {
-    if (p.data.readyState!='open') return;
-    p.data.send(JSON.stringify({t:'file', id:file, name, size:bytes.length}));
-    for (let at=0; at<bytes.length; at+=16384) {
-      while (p.data.bufferedAmount>1e6) await new Promise(r => setTimeout(r,20));
-      p.data.send(bytes.slice(at, at+16384));
-    }
-  };
-  let queue = Promise.resolve();                                                // one file at a time
   return {
     peers,
     send:(m, only) => peers.forEach((p,k) => (!only||k==only) && p.data.readyState=='open' && p.data.send(JSON.stringify(m))),
     position:m => peers.forEach(p => p.fast.readyState=='open' && p.fast.send(JSON.stringify(m))),
-    file:(file, name, bytes, only) => queue = queue.then(() => Promise.all([...peers].filter(([k]) => !only||k==only).map(([,p]) => sendTo(p,file,name,bytes)))),
     media:(mic, camera) => stream?.getTracks().forEach(t => t.enabled = t.kind=='audio' ? mic : camera),
     async call() {
       stream ||= await navigator.mediaDevices.getUserMedia({audio:true, video:{width:320, height:240}}).catch(() => navigator.mediaDevices.getUserMedia({audio:true}));
-      peers.forEach(p => stream.getTracks().forEach(t => p.pc.addTrack(t,stream)));
+      peers.forEach(p => p.visitor || stream.getTracks().forEach(t => p.pc.addTrack(t,stream)));
       return stream;
     },
   };

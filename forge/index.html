@@ -1,0 +1,588 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>ZYGON FORGE</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+  :root { --c:#00e5ff; --bg:#05080d; --panel:#0a1119; --line:#12303a; --dim:#6f8a94; --txt:#cfe9ef; }
+  * { box-sizing:border-box; }
+  html,body { margin:0; height:100%; background:var(--bg); color:var(--txt); font:13px/1.4 Consolas,"Cascadia Mono",monospace; overflow:hidden; }
+  #app { display:grid; grid-template-columns:170px 1fr 270px; grid-template-rows:42px 1fr; height:100%; }
+  header { grid-column:1/4; display:flex; align-items:center; gap:14px; padding:0 14px; border-bottom:1px solid var(--line); background:var(--panel); }
+  header b { color:var(--c); letter-spacing:4px; }
+  header .sp { flex:1; }
+  #pen { color:var(--dim); font-size:12px; }
+  #pen i { color:var(--c); font-style:normal; }
+  aside { background:var(--panel); padding:10px; overflow:auto; }
+  #tools { border-right:1px solid var(--line); display:flex; flex-direction:column; gap:6px; }
+  #side { border-left:1px solid var(--line); }
+  h4 { margin:12px 0 6px; font-size:11px; letter-spacing:2px; color:var(--dim); font-weight:normal; }
+  h4:first-child { margin-top:0; }
+  button { background:transparent; color:var(--txt); border:1px solid var(--line); padding:8px 10px; font:inherit; cursor:pointer; text-align:left; }
+  button:hover { border-color:var(--c); color:var(--c); }
+  button.on { background:rgba(0,229,255,.14); border-color:var(--c); color:var(--c); }
+  button.danger:hover { border-color:#ff4d6d; color:#ff4d6d; }
+  #view { position:relative; min-width:0; }
+  canvas { display:block; width:100%; height:100%; touch-action:none; }
+  #hint { position:absolute; left:12px; bottom:10px; color:var(--dim); font-size:12px; pointer-events:none; }
+  #toast { position:absolute; left:50%; top:14px; transform:translateX(-50%); background:var(--panel); border:1px solid var(--c); color:var(--c); padding:6px 14px; opacity:0; transition:opacity .25s; pointer-events:none; }
+  #toast.show { opacity:1; }
+  label { display:grid; grid-template-columns:1fr 124px; align-items:center; gap:8px; margin:4px 0; color:var(--dim); }
+  input { width:100%; background:#050a10; color:var(--c); border:1px solid var(--line); padding:4px 6px; font:inherit; }
+  input:focus { outline:none; border-color:var(--c); }
+  input[type=number] { -moz-appearance:textfield; appearance:textfield; }
+  input[type=number]::-webkit-inner-spin-button, input[type=number]::-webkit-outer-spin-button { -webkit-appearance:none; margin:0; }
+  .num { display:flex; gap:2px; } .num input { min-width:0; }
+  .stp { padding:0; width:20px; text-align:center; font-size:10px; line-height:1; user-select:none; touch-action:none; }
+  .part { display:flex; justify-content:space-between; padding:5px 8px; border:1px solid transparent; cursor:pointer; color:var(--dim); }
+  .part:hover { color:var(--txt); }
+  .part.sel { border-color:var(--c); color:var(--c); background:rgba(0,229,255,.08); }
+  .info { color:var(--dim); font-size:12px; margin:8px 0; }
+  .row { display:flex; gap:6px; } .row > * { flex:1; }
+  .row.views button { text-align:center; padding:5px; }
+</style>
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<div id="app">
+  <header>
+    <b>ZYGON FORGE</b><span style="color:var(--dim)">3D part design</span>
+    <span class="sp"></span>
+    <button id="back" hidden>✕ back to the guild</button>
+    <span id="pen">pen: <i>—</i> · pressure <i id="pp">0.00</i></span>
+  </header>
+
+  <aside id="tools">
+    <h4>ADD PART</h4>
+    <button data-add="gear">⚙ Gear</button>
+    <button data-add="disc">◉ Disc / Shaft</button>
+    <button data-add="plate">▭ Plate</button>
+    <h4>DRAW</h4>
+    <button id="sketchBtn">✎ Pen sketch</button>
+    <h4>VIEW</h4>
+    <div class="row views"><button data-view="top">Top</button><button data-view="front">Front</button><button data-view="iso">Iso</button></div>
+    <div class="row views"><button id="zin" title="key: +">Zoom +</button><button id="zout" title="key: -">Zoom −</button></div>
+    <h4>ELECTRICAL</h4>
+    <button id="addMotor">⚡ DC gearmotor 12V</button>
+    <button id="addTT">⚡ TT motor (yellow)</button>
+    <button id="addUno">▤ Arduino UNO</button>
+    <button id="addEsp">▤ ESP32</button>
+    <button id="addPen">✎ 3D pen</button>
+    <button id="addIron">♨ Soldering iron</button>
+    <h4>WOOD STOCK</h4>
+    <button id="addDowelL">▬ Dowel Ø8 × 320</button>
+    <button id="addDowelS">▬ Dowel Ø5 × 310</button>
+    <h4>REFERENCE</h4>
+    <button id="openBank">▦ Data bank</button>
+    <button id="keysBtn">⌨ Tablet keys</button>
+    <h4>MODELS</h4>
+    <button id="loadArm">▣ Robot arm v1</button>
+    <h4>FILE</h4>
+    <button id="exportAll">⬇ STL (all)</button>
+    <button id="exportSel">⬇ STL (selected)</button>
+    <button id="saveScene">⬇ Scene file</button>
+    <button id="loadScene">⬆ Load scene</button>
+    <input type="file" id="sceneFile" accept=".json" style="display:none">
+  </aside>
+
+  <div id="view">
+    <div id="hint"></div>
+    <div id="toast"></div>
+  </div>
+
+  <aside id="side">
+    <h4>PARTS</h4><div id="list"></div>
+    <h4>PROPERTIES</h4><div id="props"><div class="info">Nothing selected.</div></div>
+  </aside>
+</div>
+
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { STLExporter } from 'three/addons/exporters/STLExporter.js';
+
+/* ---------- part definitions: every part = 2D profile extruded along Z (units: mm) ---------- */
+const XFORM = [['x','X',null,1],['y','Y',null,1],['zp','Z',null,1],['rot','Rotate Z °',null,1],['pitch','Tilt Y °',null,1],['roll','Tilt X °',null,1]];
+const POSE_KEYS = ['x','y','zp','rot','pitch','roll'];
+
+/* ---------- scene ---------- */
+const view = document.getElementById('view');
+const renderer = new THREE.WebGLRenderer({ antialias:true });
+renderer.setPixelRatio(devicePixelRatio);
+view.prepend(renderer.domElement);
+const scene = new THREE.Scene(); scene.background = new THREE.Color(0x05080d);
+const camera = new THREE.PerspectiveCamera(45, 1, 0.5, 5000);
+camera.up.set(0, 0, 1);                       // Z-up like CAD
+camera.position.set(110, -140, 100);
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.enableDamping = true;
+
+scene.add(new THREE.HemisphereLight(0xbfefff, 0x101820, 1.1));
+const sun = new THREE.DirectionalLight(0xffffff, 1.6); sun.position.set(80, -60, 150); scene.add(sun);
+const grid = new THREE.GridHelper(400, 80, 0x1c6b7a, 0x0d2a33); grid.rotation.x = Math.PI/2; scene.add(grid);
+scene.add(new THREE.AxesHelper(30));
+
+const MAT = new THREE.MeshStandardMaterial({ color:0x2a3a46, metalness:.6, roughness:.45 });
+const MAT_SEL = new THREE.MeshStandardMaterial({ color:0x0a5560, metalness:.5, roughness:.4, emissive:0x003a44 });
+const MAT_WOOD = new THREE.MeshStandardMaterial({ color:0x9c7a52, metalness:0, roughness:.85 });
+const mk = (c, m=.5, r=.5) => new THREE.MeshStandardMaterial({ color:c, metalness:m, roughness:r });
+const MOTOR_MATS = [mk(0x9aa6b0,.25,.45), mk(0xb7c0c8,.25,.4), mk(0xf1ede3,0,.6), mk(0xd9dde0,.3,.35), mk(0xd22b2b,0,.6), mk(0x111111,0,.6), mk(0x9aa6b0,.25,.45)];
+const TT_MATS = [mk(0xf2c200,0,.55), mk(0xf2c200,0,.55), mk(0x9aa6b0,.25,.45), mk(0xf1ede3,0,.6), mk(0xf1ede3,0,.6), mk(0xf1ede3,0,.6)];
+const MAT_DOWEL = mk(0xe3cba3, 0, .9);
+const matFor = p => ['uno','esp32','pen3d','iron'].includes(p.type) ? BOARD_MAT : p.color === 'dowel' ? MAT_DOWEL : p.type === 'ttmotor' ? TT_MATS : p.type === 'motor' ? MOTOR_MATS : p.color === 'wood' ? MAT_WOOD : MAT;
+const EDGE = new THREE.LineBasicMaterial({ color:0x00e5ff, transparent:true, opacity:.55 });
+const partsGroup = new THREE.Group(); scene.add(partsGroup);
+
+function resize() {
+  const w = view.clientWidth, h = view.clientHeight;
+  renderer.setSize(w, h); camera.aspect = w/h; camera.updateProjectionMatrix();
+}
+addEventListener('resize', resize); resize();
+(function loop() { requestAnimationFrame(loop); controls.update(); renderer.render(scene, camera); })();
+
+/* ---------- parts ---------- */
+let parts = [], selected = null, nextId = 1;
+
+/* pose = position + orientation. total orientation = Qw (assembly rotation) * Qy(pitch) * Qx(roll) * Qz(rot) * Qbasis.
+   Qw is only ever changed by moving an assembly (parts attached to a part that rotates); the visible fields are x,y,z,rot,pitch,roll. */
+import { TYPES, buildGeometry, bodyQuat, totalQuat, AX, LAY } from './shapes.js';
+function applyPose(part) { part.mesh.position.set(part.p.x, part.p.y, part.p.zp); part.mesh.quaternion.copy(totalQuat(part)); }
+const poseMatrix = part => new THREE.Matrix4().compose(part.mesh.position.clone(), part.mesh.quaternion.clone(), new THREE.Vector3(1,1,1));
+function setPose(part, M) {
+  const pos = new THREE.Vector3(), q = new THREE.Quaternion(), sc = new THREE.Vector3(); M.decompose(pos, q, sc);
+  part.p.x = pos.x; part.p.y = pos.y; part.p.zp = pos.z;
+  part.q = q.multiply(bodyQuat(part).invert()).toArray(); applyPose(part);
+}
+const childrenOf = part => parts.filter(c => c.link && c.link.parent === part.id);
+function propagate(part, oldM) {            // parts attached to `part` follow whatever rigid motion it just made
+  const D = poseMatrix(part).multiply(oldM.clone().invert()), seen = new Set([part]);
+  const walk = pa => childrenOf(pa).forEach(c => { if (seen.has(c)) return; seen.add(c); setPose(c, D.clone().multiply(poseMatrix(c))); walk(c); });
+  walk(part);
+}
+
+function rebuild(part) {
+  if (part.mesh) { part.mesh.geometry.dispose(); part.mesh.children.forEach(c => c.geometry.dispose()); partsGroup.remove(part.mesh); }
+  const geo = buildGeometry(part);
+  const mesh = new THREE.Mesh(geo, part === selected ? MAT_SEL : matFor(part));
+  mesh.add(new THREE.LineSegments(new THREE.EdgesGeometry(geo, 30), EDGE));
+  part.mesh = mesh; applyPose(part);
+  mesh.userData.part = part; partsGroup.add(mesh);
+}
+
+function addPart(type, over = {}, pts = null) {
+  const part = { id: nextId++, type, name: TYPES[type].label + ' ' + (parts.filter(q => q.type === type).length + 1),
+                 p: { ...TYPES[type].def, x:0, y:0, zp:0, rot:0, pitch:0, roll:0, ...over }, pts };
+  parts.push(part); rebuild(part); select(part); save(); return part;
+}
+
+function select(part) {
+  if (selected && selected.mesh) selected.mesh.material = matFor(selected);
+  selected = part;
+  if (part) part.mesh.material = MAT_SEL;
+  renderList(); renderProps();
+}
+
+function removePart(part) {
+  partsGroup.remove(part.mesh); part.mesh.geometry.dispose();
+  parts.forEach(c => { if (c.link) { if (c.link.parent === part.id) c.link.parent = null; if (c.link.mesh === part.id) c.link.mesh = null; } });
+  parts = parts.filter(q => q !== part);
+  select(parts[parts.length-1] || null); save();
+}
+
+/* ---------- side panels ---------- */
+const $ = id => document.getElementById(id);
+function renderList() {
+  const el = $('list'); el.innerHTML = '';
+  if (!parts.length) el.innerHTML = '<div class="info">Add a part or sketch with the pen.</div>';
+  parts.forEach(pt => {
+    const d = document.createElement('div'); d.className = 'part' + (pt === selected ? ' sel' : '');
+    const par = pt.link && parts.find(q => q.id === pt.link.parent);
+    d.innerHTML = `<span>${pt.name}${par ? ` <i style="color:var(--dim);font-style:normal" title="attached to ${par.name}">⛓</i>` : ''}</span><span data-del title="delete">✕</span>`;
+    d.onclick = e => e.target.dataset.del !== undefined ? removePart(pt) : select(pt);
+    el.appendChild(d);
+  });
+}
+
+function field(part, [key, label, min, step]) {
+  const l = document.createElement('label'); l.append(label);
+  const w = document.createElement('div'); w.className = 'num';
+  const i = document.createElement('input'); i.type = 'number'; i.step = step; i.value = +(part.p[key] ?? 0).toFixed(3);
+  if (min !== null) i.min = min;
+  const apply = () => {
+    let v = parseFloat(i.value); if (isNaN(v)) return;
+    if (min !== null) v = Math.max(min, v);
+    const pose = POSE_KEYS.includes(key), old = pose ? poseMatrix(part) : null;
+    part.p[key] = v;
+    if (pose) { applyPose(part); propagate(part, old); } else { rebuild(part); part.mesh.material = MAT_SEL; }
+    save(); updateInfo(part);
+  };
+  i.oninput = apply;
+  /* ▼ ▲ buttons: hold to repeat, the longer you hold the faster it goes (x5 after 1.2 s, x25 after 2.5 s) */
+  const mk = (txt, dir) => {
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'stp'; b.textContent = txt; b.tabIndex = -1;
+    let timer = null, t0 = 0;
+    const bump = () => {
+      const held = (performance.now() - t0) / 1000, mult = held > 2.5 ? 25 : held > 1.2 ? 5 : 1;
+      let v = (parseFloat(i.value) || 0) + dir * step * mult; if (min !== null) v = Math.max(min, v);
+      i.value = +v.toFixed(3); apply();
+    };
+    const stop = () => { if (timer) { clearTimeout(timer); clearInterval(timer); timer = null; } };
+    b.onpointerdown = e => { e.preventDefault(); b.setPointerCapture(e.pointerId); t0 = performance.now(); bump(); timer = setTimeout(() => { timer = setInterval(bump, 50); }, 350); };
+    b.onpointerup = b.onpointercancel = b.onlostpointercapture = stop;
+    return b;
+  };
+  w.append(i, mk('▼', -1), mk('▲', 1)); l.appendChild(w); return l;
+}
+
+function updateInfo(part) {
+  const el = $('info'); if (!el) return;
+  if (part.type === 'gear') {
+    const { m, z } = part.p;
+    el.innerHTML = `Pitch Ø ${(m*z).toFixed(2)} · Outer Ø ${(m*(z+2)).toFixed(2)} · Root Ø ${(m*(z-2.5)).toFixed(2)}`;
+  } else if (part.type === 'motor') {
+    const w = 2*Math.PI*part.p.rpm/60;
+    const mt = part.meta || { model:'?', date:'?' };
+    el.innerHTML = `${mt.model}<br>label date ${mt.date} · red = + , black = − (colour convention)<br>` +
+      `shaft ω = ${w.toFixed(2)} rad/s · ${(part.p.rpm/60).toFixed(2)} rev/s<br>` +
+      `<span style="color:#ffb74d">unknown: stall/no-load current, torque, gear ratio (not on the label)</span>`;
+  } else if (part.color === 'dowel') {
+    el.innerHTML = `Wooden round dowel — Ø and length as measured by you.<br><span style="color:#ffb74d">species unknown: density assumed (see datasheet)</span>`;
+  } else if (part.type === 'iron') {
+    el.innerHTML = `Mains soldering iron: copper tip, steel barrel, black guard, yellow handle, yellow cable with an Indian 3-pin plug (→ 230 V AC, assumed)<br>` +
+      `<span style="color:#ffb74d">wattage not readable (engraving partly visible). Hot tip ~300–400 °C: wood chars and ignites ~300 °C, so a holder in the hand needs a heat shield.</span>`;
+  } else if (part.type === 'uno') {
+    el.innerHTML = `Arduino UNO R3 form factor, 68.6 × 53.3 mm (standard, used as the scale)<br>ATmega328P-PU (DIP-28), 16.000 MHz crystal, USB-B, DC jack, 2× 47 µF 35 V caps<br>5 V logic · 14 digital I/O · 6 analog in<br>` +
+      `<span style="color:#ffb74d">positions of small parts read from the photo (±1 mm)</span>`;
+  } else if (part.type === 'esp32') {
+    el.innerHTML = `ESP32 DevKit V1, 30 pins (15 + 15), ~52.7 × 27 mm<br>module ESP32-WROOM-32 (label: ESP32-32, 2.4 GHz 802.11 b/g/n), CP2102 USB-UART, micro-USB, BOOT + EN buttons<br>3.3 V logic · VIN for 5 V<br>` +
+      `<span style="color:#ffb74d">size scaled from the 2.54 mm pin pitch; male header pins are on the underside</span>`;
+  } else if (part.type === 'pen3d') {
+    el.innerHTML = `3D pen (pink): OLED + 2 buttons, feed slider, heated nozzle<br>label partly legible: input 5 V … 2 A?, filament Ø 1.7x (probably 1.75 mm) — please confirm<br>` +
+      `<span style="color:#ffb74d">shape is silhouette-level; ~190 mm long assumed</span>`;
+  } else if (part.type === 'ttmotor') {
+    const w = 2*Math.PI*part.p.rpm/60;
+    el.innerHTML = `TT-type yellow gearmotor, double D-shaft, hand-marked "F1"<br>` + (part.p.rpm > 0
+      ? `shaft ω = ${w.toFixed(2)} rad/s` : `<span style="color:#ffb74d">no label: voltage, rpm, ratio, current unknown. Typical TT: 3–6 V, ~1:48 gearbox. Measure, then enter.</span>`);
+  } else el.textContent = '';
+}
+
+function renderProps() {
+  const el = $('props'); el.innerHTML = '';
+  const part = selected;
+  if (!part) { el.innerHTML = '<div class="info">Nothing selected.</div>'; return; }
+  el.insertAdjacentHTML('beforeend', `<div style="color:var(--c)">${part.name}</div>`);
+  TYPES[part.type].fields.forEach(f => el.appendChild(field(part, f)));
+  el.insertAdjacentHTML('beforeend', '<div class="info" id="info"></div><h4>POSITION</h4>');
+  XFORM.forEach(f => el.appendChild(field(part, f)));
+  updateInfo(part);
+  if (part.type === 'gear') {
+    el.insertAdjacentHTML('beforeend', '<h4>MATING GEAR</h4>');
+    const l = document.createElement('label'); l.append('Teeth');
+    const i = document.createElement('input'); i.type = 'number'; i.value = 40; i.min = 6; l.appendChild(i); el.appendChild(l);
+    const b = document.createElement('button'); b.textContent = '+ add meshing gear'; b.style.width = '100%';
+    b.onclick = () => {
+      const z2 = Math.max(6, Math.round(+i.value || 20)), g = part.p, d = Math.PI/180;
+      const dist = g.m * (g.z + z2) / 2, dir = g.rot * d;
+      addPart('gear', { m:g.m, pa:g.pa, thick:g.thick, bore:g.bore, z:z2,
+        x: g.x + dist*Math.cos(dir), y: g.y + dist*Math.sin(dir), zp: g.zp,
+        rot: g.rot + 180 - 180/z2 });
+      toast(`Meshing gear placed — centre distance ${dist.toFixed(2)} mm`);
+    };
+    el.appendChild(b);
+  }
+  if (part.type === 'motor' || part.type === 'ttmotor') {
+    const b = document.createElement('button'); b.style.width = '100%'; b.style.marginTop = '8px';
+    b.textContent = part.basis ? '↕ stand upright' : '↔ lay on its side';
+    b.onclick = () => { part.basis = part.basis ? null : LAY; rebuild(part); part.mesh.material = MAT_SEL; save(); renderProps(); };
+    el.appendChild(b);
+  }
+  if (window.simPanel) window.simPanel(part, el);
+  if (window.bankDatasheet) window.bankDatasheet(part, el);
+  el.insertAdjacentHTML('beforeend', '<h4></h4>');
+  const del = document.createElement('button'); del.textContent = '✕ delete part'; del.className = 'danger'; del.style.width = '100%';
+  del.onclick = () => removePart(part); el.appendChild(del);
+}
+
+/* ---------- toast / hint ---------- */
+let tt; function toast(msg) { const t = $('toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(tt); tt = setTimeout(() => t.classList.remove('show'), 2600); }
+const HINT_VIEW = 'drag a part: move it (Shift = up/down, Alt = no snap) · drag empty space: orbit · right-drag: pan · wheel: zoom';
+const HINT_SKETCH = 'SKETCH: draw a closed shape with the pen — circles & rectangles snap, points snap to 1 mm grid · right-drag: pan';
+$('hint').textContent = HINT_VIEW;
+
+/* ---------- pen sketching (draws on the XY plane, then extrudes along Z) ---------- */
+let sketching = false, drawing = false, stroke = [];
+const plane = new THREE.Plane(new THREE.Vector3(0,0,1), 0);
+const ray = new THREE.Raycaster(), ndc = new THREE.Vector2(), hit = new THREE.Vector3();
+const MAXPTS = 3000;
+const lineGeo = new THREE.BufferGeometry();
+lineGeo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(MAXPTS*3), 3)); lineGeo.setDrawRange(0, 0);
+const lineObj = new THREE.Line(lineGeo, new THREE.LineBasicMaterial({ color:0xffffff })); lineObj.frustumCulled = false; lineObj.position.z = 0.05;
+scene.add(lineObj);
+
+function planePoint(e) {
+  const r = renderer.domElement.getBoundingClientRect();
+  ndc.set(((e.clientX - r.left)/r.width)*2 - 1, -((e.clientY - r.top)/r.height)*2 + 1);
+  ray.setFromCamera(ndc, camera);
+  return ray.ray.intersectPlane(plane, hit) ? [hit.x, hit.y] : null;
+}
+
+function setView(name) {
+  const d = camera.position.distanceTo(controls.target) || 200;
+  const v = { top:[0,-0.01,1], front:[0,-1,0], iso:[.55,-.7,.5] }[name];
+  camera.position.copy(controls.target).add(new THREE.Vector3(...v).normalize().multiplyScalar(d));
+  controls.update();
+}
+
+$('sketchBtn').onclick = () => {
+  sketching = !sketching;
+  $('sketchBtn').classList.toggle('on', sketching);
+  controls.mouseButtons.LEFT = sketching ? -1 : THREE.MOUSE.ROTATE;   // pen/left button draws instead of orbiting
+  $('hint').textContent = sketching ? HINT_SKETCH : HINT_VIEW;
+  if (sketching) setView('top');
+};
+
+function rdp(pts, eps) {
+  if (pts.length < 3) return pts;
+  const [a, b] = [pts[0], pts[pts.length-1]]; let dmax = 0, idx = 0;
+  const L = Math.hypot(b[0]-a[0], b[1]-a[1]) || 1e-9;
+  for (let i = 1; i < pts.length-1; i++) {
+    const d = Math.abs((b[1]-a[1])*pts[i][0] - (b[0]-a[0])*pts[i][1] + b[0]*a[1] - b[1]*a[0]) / L;
+    if (d > dmax) { dmax = d; idx = i; }
+  }
+  if (dmax <= eps) return [a, b];
+  return [...rdp(pts.slice(0, idx+1), eps).slice(0,-1), ...rdp(pts.slice(idx), eps)];
+}
+
+function strokeToShape(raw) {
+  const xs = raw.map(p => p[0]), ys = raw.map(p => p[1]);
+  const minx = Math.min(...xs), maxx = Math.max(...xs), miny = Math.min(...ys), maxy = Math.max(...ys);
+  const diag = Math.hypot(maxx-minx, maxy-miny);
+  if (diag < 3) return null;
+  if (Math.hypot(raw[0][0]-raw.at(-1)[0], raw[0][1]-raw.at(-1)[1]) > diag*0.3) { toast('Shape not closed — end the stroke near where it started'); return null; }
+  const cx = xs.reduce((a,b)=>a+b)/xs.length, cy = ys.reduce((a,b)=>a+b)/ys.length;
+  const rs = raw.map(p => Math.hypot(p[0]-cx, p[1]-cy)), rm = rs.reduce((a,b)=>a+b)/rs.length;
+  const sd = Math.sqrt(rs.reduce((a,r)=>a+(r-rm)**2, 0)/rs.length);
+  const snap = v => Math.round(v);
+  if (sd/rm < 0.12) {                                              // circle
+    const R = Math.max(1, snap(rm)), C = [snap(cx), snap(cy)];
+    return { pts: Array.from({length:64}, (_, i) => [C[0]+R*Math.cos(i/64*2*Math.PI), C[1]+R*Math.sin(i/64*2*Math.PI)]), what:`circle Ø${2*R}` };
+  }
+  let s = rdp(raw, diag*0.05); if (Math.hypot(s[0][0]-s.at(-1)[0], s[0][1]-s.at(-1)[1]) < diag*0.3) s = s.slice(0,-1);
+  if (s.length === 4 || (s.length === 3 && false)) {               // rectangle if it fills its bbox
+    const area = Math.abs(s.reduce((a,p,i)=>{const q=s[(i+1)%s.length]; return a+p[0]*q[1]-q[0]*p[1];},0))/2;
+    if (area > 0.8*(maxx-minx)*(maxy-miny)) {
+      const [x0,x1,y0,y1] = [snap(minx), snap(maxx), snap(miny), snap(maxy)];
+      return { pts:[[x0,y0],[x1,y0],[x1,y1],[x0,y1]], what:`rectangle ${x1-x0}×${y1-y0}` };
+    }
+  }
+  if (s.length < 3) return null;
+  return { pts: s.map(p => [snap(p[0]), snap(p[1])]), what:`${s.length}-sided shape` };
+}
+
+const cv = renderer.domElement;
+cv.addEventListener('pointerdown', e => {
+  if (!sketching || e.button !== 0) return;
+  const p = planePoint(e); if (!p) return;
+  drawing = true; stroke = [p]; cv.setPointerCapture(e.pointerId);
+});
+cv.addEventListener('pointermove', e => {
+  if (!drawing) return;
+  const events = e.getCoalescedEvents ? e.getCoalescedEvents() : [e];
+  for (const ev of (events.length ? events : [e])) {
+    const p = planePoint(ev); if (p && stroke.length < MAXPTS) stroke.push(p);
+  }
+  const a = lineGeo.attributes.position;
+  stroke.forEach((p, i) => a.setXYZ(i, p[0], p[1], 0)); a.needsUpdate = true; lineGeo.setDrawRange(0, stroke.length);
+});
+cv.addEventListener('pointerup', e => {
+  if (!drawing) return; drawing = false; lineGeo.setDrawRange(0, 0);
+  if (stroke.length < 6) return;
+  const res = strokeToShape(stroke); if (!res) return;
+  const THREE_ = THREE.ShapeUtils; let pts = res.pts;
+  if (THREE_.isClockWise(pts.map(p => new THREE.Vector2(...p)))) pts = pts.slice().reverse();
+  addPart('sketch', {}, pts); toast(`Created ${res.what} — adjust extrude depth in the panel`);
+});
+
+/* ---------- click to select (when not sketching) ---------- */
+let down = null, dragging = null;
+const dragPlane = new THREE.Plane(), dragHit = new THREE.Vector3();
+function rayFrom(e) {
+  const r = cv.getBoundingClientRect();
+  ndc.set(((e.clientX-r.left)/r.width)*2-1, -((e.clientY-r.top)/r.height)*2+1); ray.setFromCamera(ndc, camera);
+}
+/* drag & drop: press on a part and move it. Plain drag slides it over the horizontal plane through the grabbed point,
+   Shift+drag lifts it up/down (Z). Positions snap to 1 mm; hold Alt for free movement. */
+cv.addEventListener('pointerdown', e => {
+  down = [e.clientX, e.clientY];
+  if (sketching || e.button !== 0 || window.simRunning) return;
+  rayFrom(e);
+  const h = ray.intersectObjects(partsGroup.children, false)[0]; if (!h) return;
+  const part = h.object.userData.part; if (part !== selected) select(part);
+  const n = e.shiftKey ? camera.getWorldDirection(new THREE.Vector3()).setZ(0).normalize().negate() : new THREE.Vector3(0, 0, 1);
+  dragPlane.setFromNormalAndCoplanarPoint(n, h.point);
+  dragging = { part, hit: h.point.clone(), start: [part.p.x, part.p.y, part.p.zp], lift: e.shiftKey };
+  controls.enabled = false; cv.setPointerCapture(e.pointerId);
+}, true);
+cv.addEventListener('pointermove', e => {
+  if (!dragging) return;
+  rayFrom(e); if (!ray.ray.intersectPlane(dragPlane, dragHit)) return;
+  const d = dragHit.clone().sub(dragging.hit), q = v => e.altKey ? v : Math.round(v), p = dragging.part.p, oldM = poseMatrix(dragging.part);
+  if (dragging.lift) p.zp = q(dragging.start[2] + d.z);
+  else { p.x = q(dragging.start[0] + d.x); p.y = q(dragging.start[1] + d.y); }
+  dragging.part.mesh.position.set(p.x, p.y, p.zp);
+  propagate(dragging.part, oldM);
+});
+const endDrag = () => { if (!dragging) return; dragging = null; controls.enabled = true; save(); renderProps(); };
+cv.addEventListener('pointerup', endDrag); cv.addEventListener('pointercancel', endDrag);
+cv.addEventListener('pointerup', e => {
+  if (sketching || !down || Math.hypot(e.clientX-down[0], e.clientY-down[1]) > 4) return;
+  const r = cv.getBoundingClientRect();
+  ndc.set(((e.clientX-r.left)/r.width)*2-1, -((e.clientY-r.top)/r.height)*2+1);
+  ray.setFromCamera(ndc, camera);
+  const h = ray.intersectObjects(partsGroup.children, false)[0];
+  select(h ? h.object.userData.part : null);
+});
+
+/* ---------- pen readout ---------- */
+addEventListener('pointermove', e => {
+  $('pen').firstElementChild.textContent = e.pointerType;
+  $('pp').textContent = e.pressure.toFixed(2);
+}, true);
+
+/* ---------- toolbar, keys, export ---------- */
+document.querySelectorAll('[data-add]').forEach(b => b.onclick = () => addPart(b.dataset.add));
+document.querySelectorAll('[data-view]').forEach(b => b.onclick = () => setView(b.dataset.view));
+function zoom(f) {   // f<1 zooms in, f>1 zooms out
+  camera.position.sub(controls.target).multiplyScalar(f).add(controls.target); controls.update();
+}
+$('zin').onclick = () => zoom(0.8); $('zout').onclick = () => zoom(1.25);
+/* Tablet express keys reach the browser as ordinary key presses (whatever the Huion driver is set to send).
+   "Learn" stores the exact key combo pressed on the tablet, so no particular driver setting is needed. */
+const comboOf = e => [e.ctrlKey && 'ctrl', e.altKey && 'alt', e.shiftKey && 'shift', e.metaKey && 'meta', e.code].filter(Boolean).join('+');
+const MODS = /^(Control|Alt|Shift|Meta)(Left|Right)$/;
+let tabletKeys = {}; try { tabletKeys = JSON.parse(localStorage.getItem('forge-keys') || '{}'); } catch {}
+let learning = null;
+function learnKeys() {
+  const steps = [['zout', 'LEFT key of the first two (zoom OUT)'], ['zin', 'RIGHT key of the first two (zoom IN)']]; let n = 0;
+  learning = steps[0][0]; toast(`Press the ${steps[0][1]} on the tablet… (Esc cancels)`);
+  const on = e => {
+    if (MODS.test(e.code)) return;                         // wait for the real key of a combo
+    e.preventDefault(); e.stopPropagation();
+    if (e.code === 'Escape') { learning = null; removeEventListener('keydown', on, true); return toast('Cancelled'); }
+    tabletKeys[steps[n][0]] = comboOf(e); n++;
+    if (n < 2) { learning = steps[n][0]; toast(`Saved. Now press the ${steps[n][1]}`); }
+    else { learning = null; removeEventListener('keydown', on, true); localStorage.setItem('forge-keys', JSON.stringify(tabletKeys));
+           toast(`Zoom out = ${tabletKeys.zout} · zoom in = ${tabletKeys.zin}`); $('keysBtn').title = `out: ${tabletKeys.zout}  in: ${tabletKeys.zin}`; }
+  };
+  addEventListener('keydown', on, true);
+}
+$('keysBtn').onclick = learnKeys;
+addEventListener('keydown', e => {
+  if (learning) return;
+  const c = comboOf(e);
+  if (c === tabletKeys.zin) { e.preventDefault(); return zoom(0.9); }
+  if (c === tabletKeys.zout) { e.preventDefault(); return zoom(1.12); }
+  if (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT') return;
+  if (e.key === '+' || e.key === '=') zoom(0.8);
+  if (e.key === '-' || e.key === '_') zoom(1.25);
+  if ((e.key === 'Delete' || e.key === 'Backspace') && selected) removePart(selected);
+});
+if (tabletKeys.zin) $('keysBtn').title = `out: ${tabletKeys.zout}  in: ${tabletKeys.zin}`;
+
+function exportSTL(objs, name) {
+  if (!objs.length) return toast('Nothing to export');
+  const g = new THREE.Group(); objs.forEach(o => g.add(o.mesh.clone(false)));   // meshes only (no edge lines)
+  g.updateMatrixWorld(true);
+  const data = new STLExporter().parse(g, { binary:true });
+  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([data], { type:'model/stl' }));
+  a.download = name + '.stl'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+  toast(`Exported ${name}.stl`);
+}
+$('exportAll').onclick = () => exportSTL(parts, 'forge-assembly');
+$('exportSel').onclick = () => selected ? exportSTL([selected], selected.name.toLowerCase().replace(/\s+/g,'-')) : toast('Select a part first');
+
+/* ---------- autosave ---------- */
+const serialize = () => parts.map(({id,type,name,p,pts,shape,basis,color,meta,link,q}) => ({id,type,name,p,pts,shape,basis,color,meta,link,q}));
+function save() { try { localStorage.setItem('forge-parts', JSON.stringify(serialize())); } catch {} }
+function restore(list) {
+  list.forEach(d => {
+    const part = { id: d.id || nextId, type:d.type, name:d.name, p:{ ...(TYPES[d.type] && TYPES[d.type].def), pitch:0, roll:0, ...d.p }, pts:d.pts, shape:d.shape, basis:d.basis, color:d.color, meta:d.meta, link:d.link, q:d.q };
+    nextId = Math.max(nextId, part.id) + 1; parts.push(part); rebuild(part);
+  });
+}
+function loadSceneData(list, msg) {
+  parts.slice().forEach(removePart); nextId = 1; restore(list); select(null); save();
+  const box = new THREE.Box3().setFromObject(partsGroup), c = box.getCenter(new THREE.Vector3());
+  controls.target.copy(c); camera.position.copy(c).add(new THREE.Vector3(.7, -1.0, .55).normalize().multiplyScalar(Math.max(150, box.getSize(new THREE.Vector3()).length() * 1.7))); controls.update();
+  toast(msg || `Loaded ${list.length} parts`);
+}
+try { restore(JSON.parse(localStorage.getItem('forge-parts') || '[]')); } catch {}
+
+/* ---------- import a reconstructed model (models/*.json from the photo-measurement pipeline) ---------- */
+async function loadModel(url) {
+  const m = await (await fetch(url)).json();
+  const real = parseFloat(prompt(`Real length of this object in mm?\n(model was built assuming ${m.ref_length_mm} mm)`, m.ref_length_mm));
+  const s = (real > 0 ? real : m.ref_length_mm) / m.ref_length_mm, S = pt => [pt[0]*s, pt[1]*s];
+  parts.slice().forEach(removePart);
+  m.parts.forEach(d => {
+    const part = { id: nextId++, type:'shape', name:d.name, basis:d.basis, color:d.color,
+      shape:{ outer:d.outer.map(S), holes:d.holes.map(h => h.map(S)) },
+      p:{ thick:d.thick*s, x:d.pos[0]*s, y:d.pos[1]*s, zp:d.pos[2]*s, rot:0 } };
+    parts.push(part); rebuild(part);
+  });
+  select(parts[0]); save();
+  const box = new THREE.Box3().setFromObject(partsGroup), c = box.getCenter(new THREE.Vector3());   // frame the whole model
+  controls.target.copy(c); camera.position.copy(c).addScaledVector(new THREE.Vector3(.55, -.7, .5).normalize(), box.getSize(new THREE.Vector3()).length()*1.6);
+  controls.update();
+  toast(`Loaded ${m.name}: ${m.parts.length} parts, length ${(m.ref_length_mm*s).toFixed(0)} mm`);
+}
+$('addMotor').onclick = () => {                 // inside the chassis, lying on the table, axis along Y
+  const D = 36, part = addPart('motor', { x:-60, y:-1.08*D, zp:.56*D });
+  part.meta = { model:'YGY6138-R528C-104-1265E', date:'2020-08-10', wires:{ red:'+', black:'-' } };
+  part.basis = LAY; rebuild(part); part.mesh.material = MAT_SEL; renderProps(); save();
+  toast('Motor added inside the base — 12 V DC, 65 RPM (from the label)');
+};
+$('addTT').onclick = () => {
+  const part = addPart('ttmotor', { x:60, y:-34, zp:10 });
+  part.meta = { note:'no label' }; part.basis = LAY; rebuild(part); part.mesh.material = MAT_SEL; renderProps(); save();
+  toast('TT motor added inside the base — ratings unknown (no label)');
+};
+/* new devices appear on the floor beside the base, ready to drag in */
+const PENLAY = [0,1,0, 0,0,1, 1,0,0];             // pen axis (local +Z) along world +X, display side up
+function addDevice(type, over, basis, msg) {
+  const part = addPart(type, over); part.meta = { added: new Date().toISOString().slice(0,10) };
+  if (basis) { part.basis = basis; rebuild(part); part.mesh.material = MAT_SEL; } else part.mesh.material = MAT_SEL;
+  renderProps(); save(); toast(msg);
+}
+$('addUno').onclick = () => addDevice('uno',   { x:-100, y:-190, zp:3 },  null,   'Arduino UNO added beside the base — drag it in');
+$('addEsp').onclick = () => addDevice('esp32', { x:20,   y:-190, zp:14 }, null,   'ESP32 added beside the base — drag it in');
+$('addPen').onclick = () => addDevice('pen3d', { x:90,   y:-150, zp:18 }, PENLAY, '3D pen added beside the base — drag it in');
+$('addIron').onclick = () => addDevice('iron', { x:-260, y:-110, zp:12 }, PENLAY, 'Soldering iron added — mains device, wattage unknown');
+/* dowels reuse the Disc part (circle extruded along its length), tinted like wood and laid along X */
+function addDowel(d, len) {      // sizes measured by the user: thick Ø8 x 320, thin Ø5 x 310
+  const n = parts.filter(p => p.name.startsWith('Dowel')).length + 1;
+  const part = addPart('disc', { dia:d, thick:len, bore:0, x:-160, y:-235 + n*14, zp:d/2 });
+  part.color = 'dowel'; part.name = `Dowel Ø${d} × ${len} #${n}`; part.basis = PENLAY; rebuild(part); part.mesh.material = MAT_SEL;
+  renderList(); renderProps(); save(); toast(`Dowel Ø${d} × ${len} mm added`);
+}
+$('addDowelL').onclick = () => addDowel(8, 320);
+$('addDowelS').onclick = () => addDowel(5, 310);
+$('loadArm').onclick = () => fetch('models/arm-v1.json').then(r => r.json()).then(d => loadSceneData(d.parts, d.note)).catch(e => toast('Load failed: ' + e.message));
+$('saveScene').onclick = () => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify({ parts: serialize() }, null, 1)], { type:'application/json' })); a.download = 'zygon-scene.json'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); toast('Scene saved'); };
+$('loadScene').onclick = () => $('sceneFile').click();
+$('sceneFile').onchange = e => { const f = e.target.files[0]; if (!f) return; f.text().then(t => { const d = JSON.parse(t); loadSceneData(d.parts || d, `Loaded ${f.name}`); }).catch(err => toast('Not a scene file: ' + err.message)); e.target.value = ''; };
+renderList(); renderProps();
+if (!parts.length) addPart('gear');
+if (parent !== window) { $('back').hidden = false; $('back').onclick = () => { save(); parent.forgeClosed(); }; }
+import('./sim.js').then(m => m.init({ THREE, parts: () => parts, selected: () => selected, select, rebuild, applyPose, setPose, poseMatrix, propagate, childrenOf, save, renderProps, renderList, toast, addPart, removePart, bodyQuat, totalQuat })).catch(e => toast('Simulation module failed: ' + e.message));
+import('./bank.js').then(m => m.init({ save, renderProps })).catch(e => toast('Data bank failed: ' + e.message));
+window.forge = { parts: () => parts, addPart, setView, camera, controls };   // handy for debugging
+</script>
+</body>
+</html>

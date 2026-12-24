@@ -1,54 +1,93 @@
 <!DOCTYPE html>
-<meta charset="utf-8"><title>ZYGON GUILDS</title>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>ZYGON GUILDS</title>
 <style>body{margin:0;overflow:hidden;background:#111;color:#eee;font:13px monospace}.box{position:fixed;padding:8px;background:#000a;white-space:pre}
 #hud{top:10px;left:10px}#tip{bottom:10px;left:10px}#ask{left:50%;top:56%;transform:translateX(-50%)}#ask:empty{display:none}#ask.mod{top:auto;bottom:96px;text-align:center}
 #bar{position:fixed;top:10px;right:10px;text-align:right}#chat{bottom:52px;left:10px;max-width:360px;white-space:pre-wrap}#chat input{width:340px}
 #videos{position:fixed;right:10px;bottom:10px;width:200px}video{width:200px;display:block;background:#000}
 i{position:fixed;left:50%;top:50%;width:4px;height:4px;margin:-2px;background:#fff;border-radius:2px}button,input{font:inherit;margin:2px}
-#login{position:fixed;inset:0;z-index:9;background:#111;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px}#login input{width:260px}fieldset{border:0;padding:0}
-#settings{left:50%;top:50%;transform:translate(-50%,-50%);z-index:5;max-height:86vh;overflow:auto;white-space:normal;width:440px;background:#000e}#settings label{display:flex;justify-content:space-between;align-items:center}#settings h3{margin:10px 0 4px}#members div{display:flex;justify-content:space-between;gap:8px}</style>
+#login{position:fixed;inset:0;z-index:9;background:#111;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px}#login input:not([type=radio]),#login select{width:260px;box-sizing:border-box}#login [hidden]{display:none}#login output{max-width:320px;text-align:center}.cam{position:relative}.cam span{position:absolute;left:4px;bottom:4px;background:#000a;padding:1px 4px}fieldset{border:0;padding:0}
+#settings{position:fixed;inset:0;z-index:9;background:#05070bb8;backdrop-filter:blur(8px);display:flex;align-items:center;justify-content:center;font-size:13px}#settings[hidden]{display:none}
+#settings .card{width:min(760px,94vw);height:min(560px,92vh);display:flex;background:#11141b;border:1px solid #2c3240;border-radius:18px;overflow:hidden;box-shadow:0 24px 70px #000c}
+#settings nav{width:180px;flex:none;display:flex;flex-direction:column;gap:4px;padding:16px 10px;background:#0b0e14}#settings nav b{letter-spacing:2px;color:#ff9a3c;padding:0 8px 10px}#settings nav span{flex:1}
+#settings button,#settings select{background:#222836;color:#eee;border:1px solid #333b4d;border-radius:8px;padding:7px 10px;cursor:pointer}#settings nav button{text-align:left;background:none;border:0}#settings nav button:hover{background:#1b2030}#settings nav button.on{background:#ff9a3c;color:#111}
+#settings section{flex:1;overflow:auto;padding:8px 22px 22px}#settings section:not(.on){display:none}#settings label{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:6px 0;border-bottom:1px solid #202634}#settings h3{margin:16px 0 8px;color:#ff9a3c;font-size:12px;text-transform:uppercase;letter-spacing:1px}
+#map2{width:min(100%,440px);display:block;margin:auto;background:#000a;border-radius:12px}#keys{display:grid;grid-template-columns:auto 1fr;gap:8px 16px;align-items:center}#keys kbd{justify-self:start;font:bold 12px monospace;background:#ff9a3c;color:#111;border-radius:5px;padding:3px 9px;box-shadow:0 2px 0 #a65c14}#asking input{width:100%;box-sizing:border-box;background:#0b0e14;color:#eee;border:1px solid #333b4d;border-radius:8px;padding:8px;margin:0 0 8px}#asking div{padding:6px 0;border-bottom:1px solid #202634}
+@media (max-width:620px){#settings .card{flex-direction:column}#settings nav{width:auto;flex-direction:row;flex-wrap:wrap;padding:8px}#settings nav b,#settings nav span{display:none}}
+canvas{touch-action:none}#forge{position:fixed;inset:0;width:100%;height:100%;border:0;z-index:20;background:#05080d}#touch{position:fixed;left:50%;bottom:8px;transform:translateX(-50%);display:flex;flex-wrap:wrap;justify-content:center;width:min(560px,70vw);z-index:4}#touch button{min-width:52px;min-height:44px;background:#000b;color:#eee;border:1px solid #888;border-radius:8px;user-select:none;touch-action:none}.touch #tip{top:52px;bottom:auto;max-width:44vw}body.inspecting #touch{display:none}.touch #hud{font-size:10px;max-width:46vw;white-space:pre-wrap}.touch #bar{display:flex;flex-direction:column;align-items:flex-end}.touch #chat{top:auto;bottom:240px;right:40px}.touch #chat input{width:100%}.touch #videos,.touch #videos video{width:120px}#lab{left:10px;top:130px;max-width:calc(100vw - 40px);white-space:pre-wrap;font-size:11px}#lab:empty{display:none}.touch #lab{font-size:9px;top:110px}#panel{right:10px;top:60px;bottom:10px;width:270px;overflow:auto;z-index:6;white-space:pre-wrap;display:flex;flex-direction:column;gap:4px}#panel[hidden]{display:none}#panel>*{flex:none}#panel label{display:flex;justify-content:space-between;gap:6px;align-items:center}#panel .parts{flex:1;min-height:90px;overflow:auto;border:1px solid #444}#panel .parts div{display:flex;justify-content:space-between}#panel .parts button{background:none;border:0;color:#ddd;text-align:left}#panel .parts .on button{color:#ff9a3c}#panel pre{margin:0;font-size:11px;white-space:pre-wrap}#panel button,#panel select{cursor:pointer}.touch #panel{left:4px;right:4px;top:auto;bottom:4px;width:auto;height:44vh}body.inspecting #videos,body.inspecting #chat,body.inspecting #tip,body.inspecting i{display:none}#members div{display:flex;justify-content:space-between;gap:8px}
+#ask{transform:none;pointer-events:none;background:#0b0e14e0;border:1px solid #ff9a3c80;border-radius:10px;line-height:2;padding:6px 12px;box-shadow:0 4px 18px #0008}#ask kbd{display:inline-block;min-width:22px;text-align:center;font:bold 13px monospace;background:#ff9a3c;color:#111;border-radius:5px;line-height:20px;box-shadow:0 2px 0 #a65c14}
+#tablet{position:fixed;inset:10px;border:18px solid #14161b;border-radius:34px;box-shadow:0 0 0 2px #454a55,inset 0 0 0 2px #2a2e37,0 0 0 60px #000a;pointer-events:none;z-index:5;transform:translateY(110%);transition:transform .35s cubic-bezier(.2,.9,.3,1.15)}
+#tablet::before,#tablet::after{content:'';position:absolute;bottom:14%;width:46px;height:118px;background:#c99a7c;box-shadow:inset 0 0 14px #7a5640}#tablet::before{left:-40px;border-radius:14px 40px 40px 14px;transform:rotate(14deg)}#tablet::after{right:-40px;border-radius:40px 14px 14px 40px;transform:rotate(-14deg)}
+body.inspecting #tablet{transform:none}body.inspecting #panel{right:38px;top:38px;bottom:38px;width:300px;border-radius:14px}body.inspecting #bar,body.inspecting #hud,body.inspecting #map{display:none}
+#panel .tabs{display:flex;gap:4px}#panel .tabs button{flex:1}#panel .tabs .on{background:#ff9a3c;color:#000}#panel .grid{display:grid;grid-template-columns:1fr 1fr;gap:4px}#panel input[type=number]{width:72px}#panel select{max-width:190px}
+body.touch.inspecting #panel{left:28px;right:28px;top:auto;bottom:28px;width:auto}
+#tv{position:fixed;inset:0;z-index:8;background:#000b;display:flex;align-items:center;justify-content:center;text-align:center}#tv[hidden]{display:none}#tv>div{width:min(960px,92vw);min-height:min(540px,70vh);box-sizing:border-box;padding:20px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;background:linear-gradient(#101a2e,#070b14);border:14px solid #14161b;border-radius:20px;box-shadow:0 0 0 2px #454a55,0 30px 90px #000}#tv b{color:#ff9a3c}#tv button{background:#222836;color:#eee;border:1px solid #333b4d;border-radius:8px;padding:8px 14px;cursor:pointer}
+#gear{position:fixed;right:10px;top:10px;z-index:4;background:#0b0e14d9;color:#eee;border:1px solid #ffffff26;border-radius:10px;padding:7px 14px;cursor:pointer}body.inspecting #gear{display:none}
+#hud{border-radius:10px;background:#0b0e14b0;padding:7px 12px}#tip{border-radius:10px;background:#0b0e14b0}#tip:empty{display:none}
+#chat:not(:focus-within){background:none}#chat:not(:focus-within) #say{opacity:0}#log div{background:#0b0e14b0;border-radius:8px;padding:3px 8px;margin-top:3px;width:fit-content;animation:fade 1s 9s forwards}#chat:focus-within #log div{animation:none}@keyframes fade{to{opacity:0}}
+#wheel{position:fixed;left:50%;top:50%;width:0;height:0;z-index:8}#wheel[hidden]{display:none}#wheel::before{content:'';position:absolute;left:-170px;top:-170px;width:340px;height:340px;border-radius:50%;background:radial-gradient(#0b0e1400 28%,#0b0e14d0 30%,#0b0e14b8 68%,#0b0e1400 71%)}
+#wheel button{position:absolute;width:84px;height:44px;margin:-22px -42px;border-radius:12px;border:1px solid #ffffff26;background:#1b2130;color:#eee;cursor:pointer;transition:transform .1s}#wheel button.on{background:#ff9a3c;color:#111;transform:scale(1.15)}
+#map{position:fixed;right:10px;top:50px;width:190px;height:190px;background:#000b;border:1px solid #567;border-radius:12px;cursor:pointer;z-index:3}#map.big{right:50%;top:50%;width:min(80vh,90vw);height:min(80vh,90vw);transform:translate(50%,-50%);z-index:7}
+@media (max-width:620px){#map{width:120px;height:120px}}
+#phone{position:fixed;right:24px;bottom:-600px;width:250px;height:500px;background:#0d0f14;border:10px solid #1c1f27;border-radius:38px;box-shadow:0 0 0 2px #4a505c,0 12px 40px #000c;z-index:8;transition:bottom .3s;display:flex;flex-direction:column;gap:8px;padding:12px;box-sizing:border-box;overflow:hidden}#phone.up{bottom:20px}#phone h1{font-size:40px;margin:6px 0 0;text-align:center}#phone .apps{display:grid;grid-template-columns:1fr 1fr;gap:6px}#phone button{min-height:44px;border-radius:12px;border:0;background:#263043;color:#eee;margin:0}#phone .screen{flex:1;overflow:auto;white-space:pre-wrap}</style>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Kalam&display=swap">
+<link rel="stylesheet" href="ui.css">
 <form id="login"><h2>ZYGON GUILDS</h2>
+<div><label><input type="radio" name="mode" value="create"> create a guild</label> <label><input type="radio" name="mode" value="join"> join a guild / sign back in</label></div>
 <input placeholder="your name" required minlength="2" maxlength="24" autocomplete="username">
-<input type="password" placeholder="password (6+ characters)" required minlength="6" maxlength="72" autocomplete="current-password">
-<input placeholder="guild code, shared by your 5 (6+)" required minlength="6" maxlength="40">
-<fieldset hidden><select><option value="">choose your gender</option><option value="male">male</option><option value="female">female</option></select><select></select></fieldset>
-<button>enter</button><small>We record your name and IP address to identify you. The guild owner can see them.</small><output></output></form>
-<div class="box" id="hud">loading…</div><div class="box" id="ask"></div><i></i>
-<div id="bar"><button id="gear">settings</button><button id="call">mic + camera</button><button id="up">upload 3D file</button><input type="file" id="file" accept=".glb,.gltf,.stl,.obj" hidden></div>
+<input type="password" placeholder="password (4 digits)" required pattern="[0-9]{4}" maxlength="4" inputmode="numeric" autocomplete="current-password" title="4 digits">
+<select required><option value="">choose your gender</option><option value="male">male</option><option value="female">female</option></select>
+<input placeholder="guild ID" maxlength="40">
+<button id="enter">enter</button><small>We record your name and IP address to identify you. The guild leader can see them.</small><output></output></form>
+<div class="box" id="hud">loading…</div><div class="box" id="ask"></div><div class="box" id="panel" hidden></div><i></i>
+<button id="gear" title="menu (Tab)">☰ menu</button>
 <div class="box" id="chat"><div id="log"></div><input id="say" placeholder="Enter to chat with your guild" maxlength="300"></div>
-<div id="videos"></div>
-<div class="box" id="settings" hidden>
-<h3>You</h3><div id="about"></div>
+<canvas id="map" width="760" height="760" title="map (M)"></canvas><div id="tablet"></div><canvas id="ink"></canvas><div id="dock"></div><div id="phone"></div><div id="wheel" hidden></div><div id="tv" hidden><div><h2></h2><b>● server access: not connected yet</b><span>This screen is where your server will appear.</span><button>close (E)</button></div></div><div id="videos"></div><div id="touch" hidden></div>
+<div id="settings" hidden><div class="card">
+<nav><b>ZYGON GUILDS</b><button data-tab="guild">Guild</button><button data-tab="maps">Map</button><button data-tab="options">Settings</button><button data-tab="controls">Controls</button><button data-tab="models">Request a model</button><span></span><button id="close">back to the game</button><button id="logout">log out</button></nav>
+<section id="guild"><h3>You</h3><div id="about"></div>
 <label>my home <select id="myhome"></select></label>
+<label id="visitors">let other guilds visit <input type="checkbox" id="open"></label>
 <label id="pickgender">my character <select id="mygender"><option value="male">male</option><option value="female">female</option></select></label>
-<h3>View and movement</h3>
+<h3>Members</h3><div id="members"></div>
+<h3>Together</h3><button id="call">start call (mic + camera)</button> <button id="mobile">take out phone</button>
+<label>microphone <input type="checkbox" id="mic" checked></label>
+<label>camera <input type="checkbox" id="camera" checked></label></section>
+<section id="maps"><h3>Map</h3><canvas id="map2" width="760" height="760"></canvas></section>
+<section id="options"><h3>View and movement</h3>
 <label>see my character (V) <input type="checkbox" id="third"></label>
 <label>mouse speed <input type="range" id="sens" min="0.3" max="3" step="0.1"></label>
-<label>walk speed <input type="range" id="speed" min="2" max="12" step="0.5"></label>
+<label>walk speed (m/s) <input type="range" id="walk" min="2" max="6" step="0.2"></label>
 <label>field of view <input type="range" id="fov" min="50" max="100" step="1"></label>
+<h3>Graphics</h3>
+<label>look <select id="quality"><option value="high">high: shadows and reflections</option><option value="low">low: for weak devices</option></select></label>
 <label>sharpness (lower is faster) <input type="range" id="sharp" min="0.5" max="2" step="0.25"></label>
-<h3>Call</h3>
-<label>microphone <input type="checkbox" id="mic" checked></label>
-<label>camera <input type="checkbox" id="camera" checked></label>
-<h3>Guild members</h3><div id="members"></div>
-<h3>Controls</h3><div>WASD walk, Shift run · mouse look · E interact · M modify · F carry · R turn · C colour · X remove upload · V view · Enter chat · Tab settings</div>
-<p><button id="close">close</button> <button id="logout">log out</button></p></div>
-<div class="box" id="tip">click to look · WASD walk · E interact · M modify · F carry · R turn · C colour · X remove upload</div>
+<h3>Details</h3><div id="stats"></div></section>
+<section id="controls"><h3>Controls</h3><div id="keys"></div></section>
+<section id="models"><h3>Request a model</h3><div id="asking"></div></section>
+</div></div>
+<div class="box" id="tip"></div><button type="button" id="coach" title="got it"></button>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
 <script type="module">
 // Everything is retrieved once and stays on the graphics chip. A frame is drawn only when something changes.
 import * as T from 'three';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
-import {STLLoader} from 'three/addons/loaders/STLLoader.js';
-import {OBJLoader} from 'three/addons/loaders/OBJLoader.js';
 import {FBXLoader} from 'three/addons/loaders/FBXLoader.js';
+import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 import {clone} from 'three/addons/utils/SkeletonUtils.js';
-import {enc, dec, zx, unzx, db, assets, login, team, HOMES} from './cloud.js';
-const $ = id => document.getElementById(id), say = t => {$('tip').textContent = t};
+import {Reflector} from 'three/addons/objects/Reflector.js';
+import * as airbag from './airbag.js';
+import {inspector} from './inspect.js';
+import {workshop, nameParts} from './forgeproject.js';
+import {forgeTools, pose, added} from './forgetools.js';
+import {library} from './library.js';
+import * as forge from './forge/shapes.js';
+import {enc, dec, unzx, db, assets, login, team, HOMES} from './cloud.js';
+const $ = id => document.getElementById(id), say = t => {$('tip').textContent = t; $('tip').animate([{opacity:1},{opacity:1,offset:.85},{opacity:0}], {duration:6000, fill:'forwards'})};
 const who = await login();
 const R = new T.WebGLRenderer({antialias:true, powerPreference:'high-performance'}), scene = new T.Scene(), cam = new T.PerspectiveCamera(68,1,.1,900);
 document.body.append(R.domElement);
-let dirty = true, cacheKey = '', sharp = Math.min(devicePixelRatio,2);
+let dirty = true, cacheKey = '', sharp = Math.min(devicePixelRatio,2), soft = 1, pace_ = .016, last_ = 0, still_ = 0;
 const stale = () => {dirty = true; cacheKey = ''};                             // something in the world changed: the kept picture is old
 
 // ---- focus: while one object is in use, the rest is kept as a finished picture (colour + depth) and not processed again
@@ -58,42 +97,47 @@ const paste = new T.Mesh(new T.PlaneGeometry(2,2), new T.ShaderMaterial({uniform
   vertexShader:'varying vec2 v; void main(){v = uv; gl_Position = vec4(position.xy,0.,1.);}',
   fragmentShader:`uniform sampler2D c, d; varying vec2 v; void main(){gl_FragColor = texture2D(c,v); gl_FragDepth = texture2D(d,v).x;}`}));
 paste.frustumCulled = false; R.info.autoReset = false;
-(onresize = () => {R.setPixelRatio(sharp); R.setSize(innerWidth,innerHeight); cam.aspect = innerWidth/innerHeight; cam.updateProjectionMatrix(); const s = R.getDrawingBufferSize(new T.Vector2()); kept.setSize(s.x,s.y); stale()})();
+// ---- what you look at gets an outline: it alone is drawn into a mask, and the rim of the mask is painted over the picture
+const mask = new T.WebGLRenderTarget(1,1);
+const rim = new T.Mesh(new T.PlaneGeometry(2,2), new T.ShaderMaterial({uniforms:{m:{value:mask.texture}, px:{value:new T.Vector2()}}, transparent:true, depthTest:false, depthWrite:false,
+  vertexShader:'varying vec2 v; void main(){v = uv; gl_Position = vec4(position.xy,0.,1.);}',
+  fragmentShader:`uniform sampler2D m; uniform vec2 px; varying vec2 v; void main(){float a = texture2D(m,v).a, n = 0.;
+    for (int i=0; i<12; i++) {float t = float(i)*.5236; n = max(n, texture2D(m, v+vec2(cos(t),sin(t))*px).a);}
+    gl_FragColor = vec4(1.,.62,.23, max(0.,n-a)+a*.07);}`}));
+rim.frustumCulled = false;
+(onresize = () => {R.setPixelRatio(sharp*soft); R.setSize(innerWidth,innerHeight); cam.aspect = innerWidth/innerHeight; cam.updateProjectionMatrix(); const s = R.getDrawingBufferSize(new T.Vector2()); kept.setSize(s.x,s.y); mask.setSize(s.x,s.y); rim.material.uniforms.px.value.set(2.5*sharp*soft/s.x, 2.5*sharp*soft/s.y); stale()})();
 
 // ---- retrieval: browser storage (or first download) -> exponent codes -> pixels and models
 const files = await assets(t => $('hud').textContent = t), t0 = performance.now();
 const world = await (await fetch('world.json',{cache:'no-cache'})).json(), tex = {}, models = {};
 async function picture(name, repeat) {
-  const {head, bytes} = await unzx(await files.get(name)), t = new T.DataTexture(bytes,head.w,head.h);
+  const {head, bytes} = await unzx(await early[name]), t = new T.DataTexture(bytes,head.w,head.h);
   t.colorSpace = T.SRGBColorSpace; t.magFilter = T.LinearFilter; t.minFilter = T.LinearMipmapLinearFilter; t.generateMipmaps = true;
   if (repeat) t.wrapS = t.wrapT = T.RepeatWrapping;
   t.anisotropy = R.capabilities.getMaxAnisotropy(); t.needsUpdate = true; R.initTexture(t); t.image.data = null; return t;
 }
-const SUN = new T.Vector3(.5,.8,.35).normalize();
+const SUN = new T.Vector3(.62,.56,.46).normalize();
 function bake(root) {                                                           // light goes into the vertices, once
   const n = new T.Vector3();
   root.updateMatrixWorld(true);
   root.traverse(o => {if (!o.isMesh) return;
     if (!o.geometry.attributes.normal) o.geometry.computeVertexNormals();
     const g = o.geometry = o.geometry.clone(), normals = g.attributes.normal, col = new Float32Array(normals.count*3), turn = new T.Matrix3().getNormalMatrix(o.matrixWorld);
-    for (let i=0; i<normals.count; i++) {n.fromBufferAttribute(normals,i).applyMatrix3(turn).normalize(); col.fill(.55+.2*n.y+.45*Math.max(0,n.dot(SUN)), i*3, i*3+3)}
+    for (let i=0; i<normals.count; i++) {n.fromBufferAttribute(normals,i).applyMatrix3(turn).normalize(); const sky_ = .55+.2*n.y, sun_ = .5*Math.max(0,n.dot(SUN)); col.set([sky_*.94+sun_*1.08, sky_*.98+sun_, sky_*1.08+sun_*.86], i*3)}
     g.setAttribute('color', new T.BufferAttribute(col,3));
     const lit = m => {const glass = m.transparent && m.opacity<1; return new T.MeshBasicMaterial({map:m.map, color:m.color, vertexColors:true, alphaTest:m.alphaTest, side:m.side, transparent:glass, opacity:m.opacity, depthWrite:!glass})};
     o.material = Array.isArray(o.material) ? o.material.map(lit) : lit(o.material);
   });
   return root;
 }
-// a packed record -> a model. Used for built-in assets and for uploads alike.
+// a packed record -> a model. Used for built-in assets and workshop models.
 async function model(buf) {
   const {head, bytes} = await unzx(buf), urls = {}, part = ([at,len]) => bytes.subarray(at,at+len);
   for (const [name,span] of Object.entries(head.files)) urls[name] = URL.createObjectURL(new Blob([part(span)]));
   const manager = new T.LoadingManager(); manager.setURLModifier(u => urls[u.replace(/^pack\//,'')] || u);
-  const main = Object.keys(head.files).find(f => /\.(gltf|glb|stl|obj)$/i.test(f)), data = part(head.files[main]).slice().buffer, ext = main.split('.').pop().toLowerCase();
-  let root;
-  if (ext=='stl') root = new T.Mesh(new STLLoader().parse(data).rotateX(-Math.PI/2), new T.MeshBasicMaterial({color:0xb8bec8}));
-  else if (ext=='obj') root = new OBJLoader(manager).parse(new TextDecoder().decode(data));
-  else root = (await new GLTFLoader(manager).parseAsync(ext=='glb'?data:new TextDecoder().decode(data),'pack/')).scene;
-  const group = new T.Group(); group.add(root); return bake(group);
+  const main = Object.keys(head.files).find(f => /\.(gltf|glb)$/.test(f)), data = part(head.files[main]).slice().buffer;
+  const group = new T.Group(); group.add((await new GLTFLoader(manager).parseAsync(main.endsWith('glb')?data:new TextDecoder().decode(data),'pack/')).scene);
+  return bake(group);
 }
 // a person: skinned body + walk, run and stand clips
 async function person(buf) {
@@ -120,10 +164,39 @@ async function person(buf) {
   });
   bake(root); root.animations = []; root.clips = clips; return root;
 }
+const early = {}, want = [...world.textures, 'island_tree_02', ...world.assets.filter(n => n!='island_tree_02').map(n => 'm_'+n)];    // ask for everything at once
+for (const n of want) early[n] = files.get(n);
 for (const n of world.textures) tex[n] = await picture(n, n!='sky');
-for (const n of world.assets) if (n!='island_tree_02') models[n] = await (/male/.test(n) ? person : model)(await files.get('m_'+n));
+for (const n of world.assets) if (n!='island_tree_02') models[n] = await (/male/.test(n) ? person : model)(await early['m_'+n]);
 const treeTex = await picture('island_tree_02');
 const loadSeconds = (performance.now()-t0)/1000;
+
+// ---- light: the sun's shadows are drawn once and again only when something in the world moves
+const sun = new T.DirectionalLight(0xffffff, 1); sun.position.copy(SUN).multiplyScalar(220); scene.add(sun);
+R.shadowMap.enabled = true; R.shadowMap.autoUpdate = false; R.shadowMap.type = T.PCFSoftShadowMap;
+Object.assign(sun.shadow.camera, {left:-125, right:125, top:125, bottom:-125, near:20, far:460}); sun.shadow.bias = -.0004; sun.shadow.normalBias = .03;
+sun.shadow.mapSize.setScalar(Math.min(4096, R.capabilities.maxTextureSize));
+const catcher = new T.Mesh(new T.PlaneGeometry(260,260).rotateX(-Math.PI/2), new T.ShadowMaterial({opacity:.55, depthWrite:false, polygonOffset:true, polygonOffsetFactor:-2}));
+catcher.position.y = .04; catcher.receiveShadow = true; scene.add(catcher);    // lies under the room floors, so only the open ground takes sun shadows
+scene.fog = new T.Fog(0xb9cbdd, 90, 520);                                      // distance haze
+let fancy = true;
+const glossy = [];                                                             // floors that reflect on the high setting
+function sunMoved() {
+  scene.traverse(o => {if (o.isMesh) o.castShadow = !o.isSkinnedMesh && !o.isReflector && !o.material.transparent && !o.userData.flat});
+  R.shadowMap.needsUpdate = true; dirty = true;
+}
+function quality(high) {
+  fancy = high; catcher.visible = sun.castShadow = high;
+  for (const m of glossy) {m.transparent = high; m.opacity = high ? .8 : 1; m.needsUpdate = true}
+  sunMoved(); stale();
+}
+const shine = Object.assign(document.createElement('canvas'),{width:64,height:64}), sc_ = shine.getContext('2d'), sg = sc_.createRadialGradient(32,32,1,32,32,32);
+sg.addColorStop(0,'#fff'); sg.addColorStop(.25,'#fff6'); sg.addColorStop(1,'#fff0'); sc_.fillStyle = sg; sc_.fillRect(0,0,64,64);
+const shineMap = new T.CanvasTexture(shine);
+function halo(parent, x, y, z, size, color=0x5fe8ff, strength=.7) {             // the soft glow around a light
+  const h = new T.Sprite(new T.SpriteMaterial({map:shineMap, color, opacity:strength, blending:T.AdditiveBlending, depthWrite:false, fog:false}));
+  h.position.set(x,y,z); h.scale.setScalar(size); h.raycast = () => {}; parent.add(h); return h;
+}
 
 // ---- angle links <-> positions
 const at = (from,l) => {const d = Math.exp(l.r)-1, a = T.MathUtils.degToRad(l.angle); return [from[0]+Math.sin(a)*d, from[1]-Math.cos(a)*d]};
@@ -134,40 +207,27 @@ const linkTo = (x,z) => {
 };
 
 // ---- changes: only what differs from the default world, kept in this browser (exponent codes) and shared with the guild
-const changes = {}, hooks = {}, prefix = who.guild+'|';
+const changes = {}, hooks = {}, prefix = (who.visit?'visit:':'')+who.guild+'|';
 for (const [key,codes] of await db.all('changes',prefix)) changes[key] = JSON.parse(new TextDecoder().decode(dec(codes)));
 let net;
 const keep = (key,rec) => {changes[key] = rec; db.put('changes', prefix+key, enc(new TextEncoder().encode(JSON.stringify(rec))))};
-function change(key, patch) {const rec = {...changes[key], ...patch, t:Date.now(), by:who.name}; keep(key,rec); net?.send({t:'change', key, rec}); dirty = true}
-let editing = null;                                                             // the object being modified
+function change(key, patch) {const rec = {...changes[key], ...patch, t:Date.now(), by:who.name}; if (who.visit) changes[key] = rec; else {keep(key,rec); net?.send({t:'change', key, rec})} sunMoved()}   // a visitor changes nothing for anyone else
 function hook(key, fn) {hooks[key] = fn; if (changes[key]) fn(changes[key])}
-function merge(key, rec) {if ((changes[key]?.t||0) >= rec.t) return; keep(key,rec); hooks[key]?.(rec); if (!editing) stale()}
+function merge(key, rec) {if ((changes[key]?.t||0) >= rec.t) return; keep(key,rec); hooks[key]?.(rec); stale(); sunMoved()}
 
-// ---- interaction: anything with userData.use (E), .grab (F), .paint (C)
+// ---- interaction: anything with userData.use (E) or .grab (F)
 const walls = [], parts = [];
 function openable(obj, label, apply, key, meshes=[obj], verbs=['open','close'], nodes=[obj]) {   // nodes: what moves
-  const p = {value:changes[key]?.open||0, apply, key, nodes}; p.want = p.value; apply(p.value); parts.push(p);
+  const p = {value:changes[key]?.open||0, apply, key, nodes, rate:2}; p.want = p.value; apply(p.value); parts.push(p);
   hooks[key] = rec => p.want = rec.open;
   meshes.forEach(m => m.userData.use = {label:() => `${verbs[p.want]} ${label}`, run:() => {p.want = 1-p.want; change(key,{open:p.want})}});
   return p;
 }
-const TINTS = [0xffffff,0xff8a80,0xffd180,0xb9f6ca,0x82b1ff,0xea80fc,0x555555];
-function paintable(owner, meshes, key, name, nodes=[owner]) {                    // every object gets a modify entry here
-  const mats = meshes.flatMap(m => {m.material = Array.isArray(m.material) ? m.material.map(x => x.clone()) : m.material.clone(); return [m.material].flat()});
-  const base = mats.map(m => m.color.clone());
-  let i = 0;
-  hook(key, rec => {i = rec.color||0; mats.forEach((m,n) => m.color.copy(base[n]).multiply(new T.Color(TINTS[i])))});
-  const paint = () => {change(key,{color:(i+1)%TINTS.length}); hooks[key](changes[key])};
-  const mod = {name, nodes, paint, reset:() => {change(key,{color:0}); hooks[key](changes[key])}};
-  nodes.forEach(n => {n.userData.paint = paint; n.userData.mod = mod});
-  return mod;
-}
-
 // ---- surfaces: stored texture x a fixed shade per face
 const SHADE = [.85,.6,1,.4,.75,.55];
 function box(w,h,d,name,x,y,z,{tint=0xffffff,solid=false,tile=3,gain=1,parent=scene}={}) {
   const g = new T.BoxGeometry(w,h,d), uv = g.attributes.uv, col = [];
-  [[d,h],[d,h],[w,d],[w,d],[w,h],[w,h]].forEach(([u,v],f) => {for (let i=f*4; i<f*4+4; i++) {uv.setXY(i,uv.getX(i)*u/tile,uv.getY(i)*v/tile); col.push(SHADE[f],SHADE[f],SHADE[f])}});
+  [[d,h],[d,h],[w,d],[w,d],[w,h],[w,h]].forEach(([u,v],f) => {for (let i=f*4; i<f*4+4; i++) {uv.setXY(i,uv.getX(i)*u/tile,uv.getY(i)*v/tile); const k = SHADE[f]*(g.attributes.position.getY(i)<0 && f!=2 ? .68 : 1); col.push(k,k,k)}});
   g.setAttribute('color', new T.Float32BufferAttribute(col,3));
   const m = new T.Mesh(g, new T.MeshBasicMaterial({map:tex[name]||null, color:tint, vertexColors:true}));
   m.position.set(x,y,z); m.material.color.multiplyScalar(gain); parent.add(m);
@@ -176,88 +236,108 @@ function box(w,h,d,name,x,y,z,{tint=0xffffff,solid=false,tile=3,gain=1,parent=sc
 }
 const flat = (w,d,name,x,y,z,tile,tint=0xffffff) => {const g = new T.PlaneGeometry(w,d).rotateX(-Math.PI/2), uv = g.attributes.uv;
   for (let i=0; i<uv.count; i++) uv.setXY(i,uv.getX(i)*w/tile,uv.getY(i)*d/tile);
-  const m = new T.Mesh(g,new T.MeshBasicMaterial({map:tex[name], color:tint})); m.position.set(x,y,z); scene.add(m)};
-const sky = new T.Mesh(new T.SphereGeometry(500,64,32).scale(-1,1,1), new T.MeshBasicMaterial({map:tex.sky, depthWrite:false}));
+  const m = new T.Mesh(g,new T.MeshBasicMaterial({map:tex[name], color:tint})); m.position.set(x,y,z); m.userData.flat = true; scene.add(m); return m};
+const sky = new T.Mesh(new T.SphereGeometry(500,64,32).scale(-1,1,1), new T.MeshBasicMaterial({map:tex.sky, depthWrite:false, fog:false}));
 const suv = sky.geometry.attributes.uv; for (let i=0; i<suv.count; i++) suv.setY(i,1-suv.getY(i)); sky.renderOrder = 1; scene.add(sky);
-const HOME = {x0:-64, x1:64, z0:-62, z1:45}, SALT = {x0:-23, x1:23, z0:80, z1:117};
+const HOME = {x0:-100, x1:100, z0:-96, z1:100};
 flat(420,420,'aerial_grass_rock',0,0,30,6);
-flat(5,35,'asphalt_02',0,.03,62.5,4);
+flat(10,85,'asphalt_02',0,.03,57.5,4);
 flat(HOME.x1-HOME.x0, HOME.z1-HOME.z0,'concrete_floor_02',0,.02,(HOME.z0+HOME.z1)/2,5,0xaaaaaa);
-flat(32,44,'asphalt_02',46,.03,-30,6,0xbbbbbb);                                // jet apron
 const glow = (geo,x,y,z,parent=scene,color=0x5fe8ff) => {const m = new T.Mesh(geo,new T.MeshBasicMaterial({color})); m.position.set(x,y,z); parent.add(m); return m};
 
+const mirrors = [];                                                             // a mirror works only while you are in its room
 // rooms, each with a door that opens and walls that can be painted
 const doors = [];
 for (const p of Object.values(places)) {
   const [w,d,h] = p.size; if (!w) continue;
   const [x,z] = p.pos, iron = p.name=='Iron Lab', garage = p.name=='Store Garage', tint = iron?0x5d6b82:garage?0x9aa0a8:0xffffff, gain = iron||garage?1:1.15, shell = new T.Group(); scene.add(shell);
-  flat(w,d,p.floor,x,.05,z,3,iron?0x4a5262:0xcccccc);
+  const ground = flat(w,d,p.floor,x,.05,z,3,iron?0x4a5262:0xcccccc);
+  if (iron) {                                                                  // polished floor: a mirror under a see-through floor
+    const under = new Reflector(new T.PlaneGeometry(w,d), {textureWidth:768, textureHeight:768});
+    under.rotation.x = -Math.PI/2; under.position.set(x,.046,z); under.userData.flat = true; scene.add(under);
+    glossy.push(ground.material); mirrors.push({m:under, room:[x-w/2,x+w/2,z-d/2,z+d/2], high:true});
+  }
   for (const side of 'nsew') {
     const across = side=='n'||side=='s', len = across?w:d, sign = side=='n'||side=='w'?-1:1;
     const at_ = off => [x+(across?off:sign*w/2), z+(across?sign*d/2:off)];
     const seg = (off,l,y,hh,solid) => {const [a,b] = at_(off); return box(across?l:.3, hh, across?.3:l, p.wall, a, y, b, {tint,solid,gain,parent:shell})};
     if (side!=p.door) {seg(0,len,h/2,h,true); continue}
-    const gap = garage?14:3, part = (len-gap)/2, tall = h-1;
+    const gap = garage?26:6, part = (len-gap)/2, tall = h-1;
     seg(-(gap+part)/2,part,h/2,h,true); seg((gap+part)/2,part,h/2,h,true); seg(0,gap,h-.5,1,false);
     const [a,b] = at_(0), leaf = box(across?gap:.12, tall, across?.12:gap, garage||iron?'metal_plate':'weathered_brown_planks', a, tall/2, b, {tint:0x9aa4b0,tile:2,gain:2});
     const door = openable(leaf, `${p.name} door`, v => {
       if (garage) {leaf.scale.y = 1-v*.93; leaf.position.y = tall-tall*leaf.scale.y/2}
       else leaf.position[across?'x':'z'] = (across?a:b)+v*gap*.97;
     }, 'door:'+p.name);
-    paintable(leaf, [leaf], 'paint:door:'+p.name, p.name+' door');
     doors.push({p:door, x:a, z:b, hx:across?gap/2:.1, hz:across?.1:gap/2});
   }
   box(w+.8,.3,d+.8,p.wall,x,h+.15,z,{tint:0x999999,gain,parent:shell});
-  paintable(shell, [...shell.children], 'wall:'+p.name, p.name+' walls');
+  mirror(p, x, z, w, d, garage ? 30 : 8, garage ? 6 : 4.5);
+}
+function mirror(p, x, z, w, d, wide, tall) {                                  // on the wall facing the door
+  const [dx,dz] = {s:[0,1], e:[1,0], w:[-1,0]}[p.door], side = p.name=='Iron Lab' ? 9 : 0;
+  const m = new Reflector(new T.PlaneGeometry(wide,tall), {textureWidth:Math.round(wide*48), textureHeight:Math.round(tall*48)});
+  m.position.set(x-dx*(w/2-.2)+dz*side, tall/2+.3, z-dz*(d/2-.2)); m.rotation.y = Math.atan2(dx,dz); scene.add(m); mirrors.push({m, room:[x-w/2,x+w/2,z-d/2,z+d/2]});
+  const reflect = m.onBeforeRender;                                              // you appear in it even in first person
+  m.onBeforeRender = (...a) => {const was = self.g.visible, floors = mirrors.filter(k => k.high), seen = floors.map(k => k.m.visible); floors.forEach(k => k.m.visible = false);   // no mirror inside a mirror
+    self.g.visible = true; self.g.updateMatrixWorld(true); reflect.apply(m,a); self.g.visible = was; floors.forEach((k,i) => k.m.visible = seen[i])};
 }
 
-// boundaries and gates
-function fence({x0,x1,z0,z1},gateZ,name) {
-  const wall = (w,d,x,z) => box(w,3,d,'red_brick',x,1.5,z,{solid:true});
-  for (const z of [z0,z1]) {
-    if (z!=gateZ) {wall(x1-x0,.5,(x0+x1)/2,z); continue}
-    wall(-4-x0,.5,(x0-4)/2,z); wall(x1-4,.5,(x1+4)/2,z);
-    const leaves = [-1,1].map(s => (box(.8,3.8,.8,'red_brick',s*4.2,1.9,z,{solid:true}), box(3.8,2.6,.15,'metal_plate',s*1.9,1.35,z,{tint:0x555a60,tile:2})));
-    const gate = openable(leaves[0], name, v => leaves.forEach((m,i) => m.position.x = (i?1:-1)*(1.9+v*3.6)), 'gate:'+name, leaves, ['open','close'], leaves);
-    paintable(leaves[0], leaves, 'paint:gate:'+name, name, leaves);
-    doors.push({p:gate, x:0, z, hx:4, hz:.1});
-  }
-  wall(.5,z1-z0,x0,(z0+z1)/2); wall(.5,z1-z0,x1,(z0+z1)/2);
+// the boundary, with one gate: nobody walks through it, but from it you can visit a neighbour guild
+{const {x0,x1,z0,z1} = HOME, wall = (w,d,x,z) => box(w,4,d,'red_brick',x,2,z,{solid:true});
+  wall(x1-x0,.5,0,z0); wall(.5,z1-z0,x0,(z0+z1)/2); wall(.5,z1-z0,x1,(z0+z1)/2); wall(x1-6,.5,(x1+6)/2,z1); wall(x1-6,.5,-(x1+6)/2,z1);
+  const leaves = [-1,1].map(s => (box(1,5,1,'red_brick',s*6.3,2.5,z1,{solid:true}), box(5.8,4,.25,'metal_plate',s*2.9,2,z1,{tint:0x555a60,tile:2,solid:true})));
+  leaves.forEach(m => m.userData.use = {label:() => who.visit ? 'go back to your guild' : 'meet a neighbour', run:() => who.visit ? who.leave() : neighbour()});
 }
-fence(HOME,HOME.z1,'main gate');
-fence(SALT,SALT.z0,'Salt Wrights gate');
-
-// the Iron Lab: reactor, light strips and hologram table
-const [ix,iz] = places['Iron Lab'].pos, lights = new T.Group(), holo = new T.Group(); scene.add(lights, holo);
-for (const o of [-6,-2,2,6]) glow(new T.BoxGeometry(.08,.02,12),ix+o,.08,iz,lights), glow(new T.BoxGeometry(.12,.05,11),ix+o,4.9,iz,lights);
-const reactor = [[1.3,.07],[.85,.05],[.35,.2]].map(([r,t]) => glow(new T.TorusGeometry(r,t,12,48),ix,3,iz-6.3));
-const table = box(2.6,.9,2.6,'metal_plate',ix,.45,iz,{tint:0x8899bb,solid:true,tile:1.3,gain:3});
-for (let i=0; i<3; i++) glow(new T.TorusGeometry(.9-i*.2,.012,8,64),ix,1.55+i*.28,iz,holo).rotation.x = Math.PI/2+(i-1)*.3;
-glow(new T.IcosahedronGeometry(.45,2),ix,1.9,iz,holo).material.wireframe = true;
-openable(table,'hologram',v => holo.visible = v>.5,'holo',[table],['start','stop'],[holo]); openable(reactor[0],'reactor lights',v => lights.visible = v<.5,'reactor',reactor,['switch off','switch on'],[lights]);
-paintable(table,[table],'paint:holo','hologram table'); paintable(reactor[0],reactor,'paint:reactor','reactor',reactor);
-
-// the neighbouring guild's five members (stand-ins)
-const LINES = ['We trade ore for gears.','Your gate was open again.','Sell me a blueprint some day.','Your jet woke us up.','Guild rules: knock first.'];
-[[-6,92],[3,100],[-9,103],[7,88],[1,90]].forEach(([x,z],i) => {
-  const body = box(.45,1.3,.3,null,x,.65,z,{tint:[0xb5452f,0x2f6fb5,0x3f8f4f,0xc49a2b,0x7a4fa8][i],solid:true}), head = glow(new T.SphereGeometry(.2,16,12),x,1.52,z,scene,0xe0ac84);
-  paintable(body, [body], 'paint:neighbour'+i, `neighbour ${i+1}`);
-  [body,head].forEach(m => m.userData.use = {label:() => `talk to neighbour ${i+1}`, run:() => say(`Neighbour ${i+1}: "${LINES[i]}"`)});
-});
+async function neighbour() {
+  document.exitPointerLock();
+  const id = prompt('Which guild ID do you want to visit?')?.trim();
+  if (id) try {await who.go(id)} catch (e) {say(e.message)}
+}
+// the Iron Lab: reactor and light strips
+const [ix,iz] = places['Iron Lab'].pos, lights = new T.Group(); scene.add(lights);
+for (const o of [-12,-4,4,12]) for (let k=-9; k<=9; k+=6) halo(lights,ix+o,8.7,iz+k,3.2,0x5fe8ff,.35), halo(lights,ix+o,.14,iz+k,1.6,0x5fe8ff,.25);
+for (const o of [-12,-4,4,12]) glow(new T.BoxGeometry(.08,.02,24),ix+o,.08,iz,lights), glow(new T.BoxGeometry(.12,.05,23),ix+o,8.9,iz,lights);
+const reactor = [[1.3,.07],[.85,.05],[.35,.2]].map(([r,t]) => glow(new T.TorusGeometry(r,t,12,48),ix,3,iz-12.6));
+halo(lights,ix,3,iz-12.4,4.5,0x8ff2ff,.8);
+openable(reactor[0],'reactor lights',v => lights.visible = v<.5,'reactor',reactor,['switch off','switch on'],[lights]);
 
 // a small floating name
 function tag(text) {
-  const c = Object.assign(document.createElement('canvas'),{width:256,height:64}), x = c.getContext('2d');
-  x.fillStyle = '#000a'; x.fillRect(0,0,256,64); x.fillStyle = '#fff'; x.font = '26px monospace'; x.textAlign = 'center'; x.fillText(String(text).slice(0,17),128,41);
-  const s = new T.Sprite(new T.SpriteMaterial({map:new T.CanvasTexture(c)})); s.scale.set(1.2,.3,1); return s;
+  const c = Object.assign(document.createElement('canvas'),{width:512,height:64}), x = c.getContext('2d'), label = String(text).slice(0,40);
+  x.font = '28px monospace'; const wide = Math.min(512, x.measureText(label).width+28);
+  x.fillStyle = '#000a'; x.fillRect(256-wide/2,0,wide,64); x.fillStyle = text.endsWith('inactive') ? '#aab' : '#fff'; x.textAlign = 'center'; x.fillText(label,256,42);
+  const s = new T.Sprite(new T.SpriteMaterial({map:new T.CanvasTexture(c)})); s.scale.set(2.4,.3,1); return s;
 }
+
+// ---- a TV-sized screen on a side wall of every home and the workshop. External server access will be shown here
+const tvs = {};
+for (const p of Object.values(places)) {
+  const [w,d] = p.size; if (!w) continue;
+  const [x,z] = p.pos, west = p.door=='s', g = new T.Group(); scene.add(g);       // never the door wall or the mirror wall
+  g.position.set(west ? x-w/2+.2 : x, 1.9, west ? z : z-d/2+.2); g.rotation.y = west ? Math.PI/2 : 0;
+  const face = Object.assign(document.createElement('canvas'),{width:1024,height:576}), tv = tvs[p.name] = {face, map:new T.CanvasTexture(face), title:p.name+' screen'};
+  const panel_ = new T.Mesh(new T.PlaneGeometry(2.48,1.395), new T.MeshBasicMaterial({map:tv.map})); panel_.position.z = .05;
+  g.add(new T.Mesh(new T.BoxGeometry(2.6,1.52,.08), new T.MeshBasicMaterial({color:0x14161b})), panel_);
+  g.userData.use = {label:() => 'open '+tv.title, run:() => openTv(tv)};
+  drawTv(tv);
+}
+function drawTv(tv) {
+  const x = tv.face.getContext('2d'), back = x.createLinearGradient(0,0,0,576); back.addColorStop(0,'#16243f'); back.addColorStop(1,'#070b14');
+  x.fillStyle = back; x.fillRect(0,0,1024,576); x.textAlign = 'center';
+  const line = (text,font,color,y) => {x.font = font+' monospace'; x.fillStyle = color; x.fillText(text,512,y,960)};
+  line(tv.title,'bold 62px','#fff',210); line('● server access: not connected yet','36px','#ff9a3c',320); line('your server will appear here','28px','#8fa0bd',390);
+  tv.map.needsUpdate = true;
+}
+function openTv(tv) {$('tv').querySelector('h2').textContent = tv.title; $('tv').hidden = false; document.exitPointerLock(); Object.keys(keys).forEach(k => keys[k] = false)}
+const closeTv = () => {$('tv').hidden = true; document.activeElement?.blur()};
 
 // ---- things: one real object each
 const dot = Object.assign(document.createElement('canvas'),{width:64,height:64}), dc = dot.getContext('2d'), gr = dc.createRadialGradient(32,32,4,32,32,32);
 gr.addColorStop(0,'#000c'); gr.addColorStop(1,'#0000'); dc.fillStyle = gr; dc.fillRect(0,0,64,64);
 const blob = new T.MeshBasicMaterial({map:new T.CanvasTexture(dot), transparent:true, depthWrite:false});
-const things = [], seen = {}, walkers = [];
-let carried = null, driving = null;
+const things = [], seen = {};
+let carried = null;
 const boxOf = o => {o.updateWorldMatrix(true,true); const b = new T.Box3().setFromObject(o); return [b.min.x,b.max.x,b.min.z,b.max.z]};
 function card(column) {                                                         // a fixed stored picture of the tree
   const g = new T.PlaneGeometry(1,1), uv = g.attributes.uv, u = column/12;
@@ -271,25 +351,25 @@ function thing(key, asset, name, x, z, turn) {                                  
   return t;
 }
 function settle(t, rec) {                                                       // apply a stored change to a thing
-  if (t==carried || t==driving) return;
+  if (t==carried) return;
   if (rec.gone) {scene.remove(t.object); const i = things.indexOf(t); if (i>=0) things.splice(i,1); return}
-  if (rec.on) {const [x,z] = at(places[rec.on].pos,rec); t.object.position.set(x,rec.y||0,z); t.object.rotation.y = rec.yaw; t.object.scale.setScalar(rec.s||1)}
+  if (rec.on && places[rec.on]) {const [x,z] = at(places[rec.on].pos,rec); t.object.position.set(x,rec.y||0,z); t.object.rotation.y = rec.yaw; t.object.scale.setScalar(rec.s||1)}
   t.solid = solidOf(t);
 }
 function solidOf(t) {                                                           // what you bump into
   const {x,y,z} = t.object.position;
   if (y>1.9 || t.soft) return null;
   if (t.thin) return [x-t.thin,x+t.thin,z-t.thin,z+t.thin];
-  t.object.updateWorldMatrix(true,true); return boxOf(t.asset=='jet' ? t.body.getObjectByName('Fuselage') : t.body);
+  return boxOf(t.body);
 }
 function shadow(t, radius) {const s = new T.Mesh(new T.PlaneGeometry(1,1).rotateX(-Math.PI/2), blob); s.position.y = .07; s.scale.setScalar(radius*2.4); t.object.add(s)}
 function movable(t) {
-  const meshes = []; t.body.traverse(o => o.isMesh && meshes.push(o));
   t.object.userData.grab = {t};
-  paintable(t.object, meshes, 'paint:'+t.key, t.name).t = t;
   t.home = {...linkTo(t.object.position.x,t.object.position.z), yaw:t.object.rotation.y, y:0, s:1};
   hook(t.key, rec => settle(t,rec));
 }
+
+const sources = {}, forgeMeshes = window.forgeMeshes = new Map(), bench = new T.Group();   // used by the Forge section below
 
 for (const w of world.things) {
   const i = seen[w.asset] = (seen[w.asset]??-1)+1, key = w.asset+'#'+i, [x,z] = at(places[w.on].pos,w), turn = T.MathUtils.degToRad(w.turn);
@@ -301,204 +381,532 @@ for (const w of world.things) {
     t.body.userData.use = {label:() => 'gather wood', run:() => say(`Wood from this tree: ${++wood}`)};
     continue;
   }
-  if (/male/.test(w.asset)) {person_(t, w.h); continue}
   const m = models[w.asset].clone(), b = new T.Box3().setFromObject(m), s = w.h ? w.h/(b.max.y-b.min.y) : 1;
   m.scale.setScalar(s); m.position.y = -b.min.y*s; t.body.add(m);
   const part = n => m.getObjectByName(T.PropertyBinding.sanitizeNodeName(n));
   if (w.asset=='fern_02') t.soft = true;
   if (w.asset=='street_lamp_01') t.thin = .2;
-  if (w.asset!='jet') shadow(t, Math.max(b.max.x-b.min.x, b.max.z-b.min.z)*s/2);
-  if (w.asset=='jet') {
-    shadow(t, 7);
-    for (const [n,angle,py,pz,label] of [['Cabin.door',140,-.468,.813,'cabin door'],['Cabin.lwrdoor',-155,-.771,.787,'stairs']]) {   // hinge lines from the aircraft's own files
-      const leaf = part(n); if (!leaf) continue;
-      const hinge = new T.Group(); hinge.position.set(-5.59,py,pz); leaf.parent.add(hinge); hinge.add(leaf); leaf.position.sub(hinge.position);
-      openable(leaf, label, v => hinge.rotation.x = T.MathUtils.degToRad(angle*v), key+':'+n);
-    }
-    const seat = new T.Object3D(); seat.position.set(-1,.25,0); part('jet').add(seat);
-    part('Fuselage').traverse(o => o.userData.use = {label:() => 'board the jet', run:() => {boarded = {seat}; yaw = t.object.rotation.y+Math.PI/2; pitch = 0; say('E leave the jet')}});
-    movable(t); t.solid = solidOf(t);
-    continue;
-  }
-  if (w.asset=='robot') {
-    for (const [joint,angle,label] of [['right_shoulder_pitch_link',-2.6,'right arm'],['left_shoulder_pitch_link',-2.6,'left arm'],['right_elbow_link',-.9,'right elbow'],['left_elbow_link',-.9,'left elbow']]) {
-      const j = part(joint); if (!j) continue;
-      const rest = j.quaternion.clone(), axis = new T.Vector3(...j.userData.axis), meshes = j.children.filter(c => c.isMesh);
-      openable(j, label, v => j.quaternion.copy(rest).multiply(new T.Quaternion().setFromAxisAngle(axis, angle*v)), key+':'+joint, meshes.length?meshes:[j], ['raise','lower']);
-    }
-  }
+  shadow(t, Math.max(b.max.x-b.min.x, b.max.z-b.min.z)*s/2);
   movable(t); t.solid = solidOf(t);
-  if (w.asset=='GothicCabinet_01') for (const [n,s] of [[1,-1],[2,1],[3,-1],[4,1]]) {const door = part('GothicCabinet_01_door'+n); openable(door, 'cabinet door', v => door.rotation.y = s*v*1.9, `${key}:door${n}`)}
-  if (w.asset=='metal_tool_chest') {const lid = part('metal_tool_chest_lid'); openable(lid, 'tool chest', v => lid.rotation.x = (1-v)*1.65, key+':lid', [...lid.parent.children])}
-  if (w.asset=='wooden_crate_01') {
-    const lid = ['wooden_crate_01_lid','wooden_crate_01_latch'].map(part), hinge = new T.Group(); hinge.position.set(0,.31,-.2); lid[0].parent.add(hinge);
-    lid.forEach(p => {hinge.add(p); p.position.set(0,-.31,.2)});
-    openable(hinge, 'crate', v => hinge.rotation.x = -v*1.9, key+':lid', lid);
+  if (w.asset=='robot') {
+    const joints = [['right_shoulder_pitch_link',-2.6,'right arm'],['left_shoulder_pitch_link',-2.6,'left arm'],['right_elbow_link',-.9,'right elbow'],['left_elbow_link',-.9,'left elbow']].map(([joint,angle,label]) => {
+      const j = part(joint); if (!j) return null;
+      const rest = j.quaternion.clone(), axis = new T.Vector3(...j.userData.axis);
+      const p = openable(j, label, v => j.quaternion.copy(rest).multiply(new T.Quaternion().setFromAxisAngle(axis, angle*v)), key+':'+joint, []);
+      return {label:() => `${p.want ? 'lower' : 'raise'} ${label}`, run:() => {p.want = 1-p.want; change(p.key,{open:p.want})}};
+    }).filter(Boolean);
+    const links = dismantlable(t, m);
+    sources[key] = async () => [links, 1000];
+    inspectable(t, () => ({name:'humanoid robot (Unitree G1)', info:'take parts off at their joints', object:t.object, actions:joints, forge:(p,mat) => toForge(key, links.indexOf(p.mesh), p.name, mat), parts:links.map(n => ({name:n.userData.part.name, mesh:n, toggle:n.userData.part}))}));
   }
   if (w.asset=='street_lamp_01') {
     const bulb = glow(new T.SphereGeometry(.14,16,12),0,w.h*.93,0,t.body,0xffe2a0);
+    halo(bulb,0,0,0,2.6,0xffc46a,.75);
     openable(t.body, 'lamp', v => bulb.visible = v>.5, key+':light', [t.body], ['switch on','switch off'], [bulb]);
   }
-  if (w.asset=='covered_car') t.object.userData.use = {label:() => 'drive the car', run:() => {driving = t; yaw = t.object.rotation.y+Math.PI; pitch = 0; me.x = t.object.position.x; me.z = t.object.position.z; say('WASD drive · E get out')}};
 }
 
-// ---- the two characters: E cycles stand -> walk -> run. They only move when asked.
+// ---- Zygon Forge: opens over the world; what you build stands on its bench and is shared like any other change
+async function fetchMesh([key, i]) {                                          // one part's triangles in Forge units (mm, Z up)
+  const id = [key,i].join(); if (forgeMeshes.has(id)) return true;
+  const [list, k] = await sources[key]?.() || [[]], node = list[i]; if (!node) return false;
+  node.updateWorldMatrix(true,true); const found = [];
+  node.traverse(o => {if (!o.isMesh) return; const g = o.geometry.index ? o.geometry.toNonIndexed() : o.geometry, p = new T.BufferGeometry().setAttribute('position', g.attributes.position.clone()); found.push(p.applyMatrix4(o.matrixWorld))});
+  forgeMeshes.set(id, mergeGeometries(found).scale(k,k,k).center().rotateX(Math.PI/2)); return true;
+}
+async function forgeParts() {                                                 // the stored scene, with its part triangles ready
+  const clean = (k,v) => typeof v=='string' ? v.replace(/[<>&"'`]/g,'') : v;  // the Forge puts names into its page
+  const list = JSON.parse(JSON.stringify(changes.forge?.parts||[], clean)), out = [];
+  for (const p of list) if (p.type!='mesh' || await fetchMesh(p.shape.ref).catch(() => false)) out.push(p);
+  return out;
+}
+let drawing_ = 0;
+async function showBench() {
+  const turn_ = ++drawing_, list = await forgeParts(); if (turn_!=drawing_) return;
+  bench.clear();
+  for (const p of list) {
+    const color = p.color=='wood'||p.color=='dowel' ? 0xc9a574 : {ttmotor:0xf2c200, uno:0x0b6e9c, esp32:0x222428, pen3d:0xd8a9e6, iron:0xf2c200}[p.type] || 0x9aa6b0;
+    const m = new T.Mesh(forge.buildGeometry(p), new T.MeshStandardMaterial({color})); m.position.set(p.p.x, p.p.y, p.p.zp); m.quaternion.copy(forge.totalQuat(p)); bench.add(m);
+  }
+  bake(bench); stale();
+}
+async function openForge(add) {
+  if ($('forge')) return;
+  inspector_.close(); document.exitPointerLock(); Object.keys(keys).forEach(k => keys[k] = false); say('opening Zygon Forge…');
+  const list = await forgeParts();
+  if (add) list.push({id:Math.max(0,...list.map(p => p.id))+1, ...add});
+  localStorage.setItem('forge-parts', JSON.stringify(list));
+  document.body.append(Object.assign(document.createElement('iframe'), {id:'forge', src:'forge/index.html'}));
+  R.setAnimationLoop(null);                                                    // the world is not processed behind it
+}
+async function toForge(key, i, name, mat) {
+  if (!await fetchMesh([key,i])) return say('That part could not be read.');
+  const b = new T.Box3().setFromBufferAttribute(forgeMeshes.get([key,i].join()).attributes.position);
+  openForge({type:'mesh', name:name.replace(/[<>&"'`]/g,''), p:{scale:1, x:40-b.min.x, y:0, zp:-b.min.z, rot:0, mat}, shape:{ref:[key,i]}});
+}
+window.forgeClosed = () => {
+  const parts_ = JSON.parse(localStorage.getItem('forge-parts')||'[]');
+  $('forge').remove(); R.setAnimationLoop(loop); change('forge', {parts:parts_}); showBench(); say('saved to the Forge bench'); focus = {}; window.focus();
+};
+function forgeBench(x, z) {
+  const t = thing('forge', 'exhibit', 'Zygon Forge bench', x, z, 0);
+  box(2.6,.8,1.6,'metal_plate',x,.4,z,{tint:0x3d5560,solid:true,tile:1,gain:2}).userData.use = t.object.userData.use = {label:() => 'open Zygon Forge', run:() => openForge()};
+  bench.rotation.x = -Math.PI/2; bench.scale.setScalar(.004); bench.position.set(0,.82,0); t.body.add(bench);   // shown at four times real size
+  label('Zygon Forge bench', x, 1.9, z);
+}
+
+// ---- dismantling: every jointed link comes off (with what hangs on it) and goes back on
+function dismantlable(owner, root) {
+  const links = []; root.traverse(o => o.userData.joint && links.push(o));
+  for (const node of links) {
+    const home = node.parent, key = owner.key+'/'+node.name, name = node.name.replace(/_link$/,'').replace(/_/g,' ');
+    let loose = null;
+    const putOn = () => {if (!loose) return; home.add(node); scene.remove(loose.object); things.splice(things.indexOf(loose),1); loose = null};
+    const takeOff = () => {
+      if (loose) return;
+      home.updateWorldMatrix(true,true);
+      const b = new T.Box3().setFromObject(node), c = b.getCenter(new T.Vector3()), t = thing(key,'part',name,c.x,c.z,0);
+      t.object.position.y = b.min.y; t.object.updateMatrixWorld(true);
+      const pivot = new T.Group(); home.matrixWorld.decompose(pivot.position, pivot.quaternion, pivot.scale); scene.add(pivot); t.body.attach(pivot); pivot.add(node);
+      t.soft = true; loose = t; t.object.userData.grab = {t}; t.object.userData.use = {label:() => owner.object.userData.use.label(), run:() => owner.object.userData.use.run()};
+    };
+    const apply = rec => {if (carried && carried==loose) return; if (rec.off) {takeOff(); settle(loose,rec)} else putOn()};
+    node.userData.part = {name, get off() {return !!loose}, run() {
+      if (loose) {change(key,{off:0}); return apply(changes[key])}
+      takeOff();                                                                // lay it on the floor, towards you
+      const p = loose.object.position; p.set(p.x+(me.x-p.x)*.35, 0, p.z+(me.z-p.z)*.35);
+      change(key,{off:1, ...linkTo(p.x,p.z), yaw:0, y:0, s:1});
+    }};
+    hook(key, apply);
+  }
+  return links;
+}
+function inspectable(t, spec) {t.object.userData.use = {label:() => 'inspect '+t.name, run:() => inspect(spec())}}
+
+// ---- the workshop: models come out of the browser's database when you ask for them
+const databank = await (await fetch('forge/data/databank.json')).json();
+const lib = await library(db), labels = new T.Group(); scene.add(labels);
+function label(text, x, y, z) {const s = tag(text); s.position.set(x,y,z); s.scale.multiplyScalar(.5); labels.add(s)}
+function contact(x, z, w, d) {const s = new T.Mesh(new T.PlaneGeometry(w*2,d*2).rotateX(-Math.PI/2), blob); s.position.set(x,.065,z); s.userData.flat = true; scene.add(s)}
+const SPOTS = [[-64,-22],[-64,-43],[-58,-43],[-52,-43],[-46,-43],[-40,-43],[-64,-36],[-58,-36],[-52,-36],[-46,-36],[-40,-36],[-64,-29],[-58,-29],[-46,-29],[-44,-22.5],[-40,-22.5],[-61,-39.5]];
+const YARD = [[-24,42],[24,42],[-24,68],[24,68]];                             // what is too big for the lab
+function exhibit(m, [x,z]) {
+  const zup = m.id=='bikerack' || m.id=='pavilion';                             // these two files are drawn with Z up
+  const mm = [].concat(typeof m.mm=='string' ? m.mm.split(' x ') : m.mm).map(Number); if (zup) [mm[1],mm[2]] = [mm[2],mm[1]];
+  const [w,,d] = mm.map(v => v/1000), top = Math.max(w,d)>2 ? .12 : .8, key = 'ex:'+m.id;
+  const stand = box(Math.max(.5,w+.2), top, Math.max(.5,d+.2), 'metal_plate', x, top/2, z, {tint:0x77808c, solid:true, tile:1, gain:2});
+  label(m.name, x, top+mm[1]/1000+.35, z); contact(x, z, Math.max(.5,w+.2)*.8, Math.max(.5,d+.2)*.8);
+  let t = null, busy = false;
+  async function out() {
+    if (t || busy) return; busy = true; say(`fetching ${m.name}…`);
+    try {
+      const root = await model(await lib.data(m.id)); if (zup) root.rotation.x = -Math.PI/2;                // drawn with Z up: stand it up
+      const b = new T.Box3().setFromObject(root), c = b.getCenter(new T.Vector3());
+      t = thing(key, 'exhibit', m.name, x, z, 0);
+      root.scale.setScalar(.001); root.position.set(-c.x*.001, top-b.min.y*.001, -c.z*.001); t.body.add(root);
+      const parts = []; root.traverse(o => o.isMesh && parts.push({name:o.userData.part||o.name, cm3:o.userData.cm3||0, mesh:o}));
+      const material = parts[0].mesh.material, mkey = 'mod:'+m.id;
+      nameParts(parts);
+      const spec = {key, parts, model:root, body:t.body, centre:new T.Vector3(), frame:new T.Box3()};
+      let whole = null;
+      const flatten = () => {                                                  // standing there it is one mesh; the parts appear on the tablet
+        t.object.updateMatrixWorld(true); const to = t.body.matrixWorld.clone().invert();
+        if (whole) {t.body.remove(whole); whole.geometry.dispose()}
+        const geos = parts.map(p => {const g = p.mesh.geometry.clone().applyMatrix4(to.clone().multiply(p.mesh.matrixWorld)); for (const n of Object.keys(g.attributes)) if (n!='position' && n!='color') g.deleteAttribute(n); if (!g.index) g.setIndex([...Array(g.attributes.position.count).keys()]); return g});
+        whole = new T.Mesh(mergeGeometries(geos), material.clone()); t.body.add(whole); root.visible = false;
+      };
+      flatten();
+      inspectable(t, () => Object.assign(spec, {name:m.name, explode:true, fullForge:(i,name,mat) => toForge(key, i, `${m.name}: ${name}`, mat), object:t.object, show:on => {if (on) {root.visible = true; whole.visible = false; spec.frame.setFromObject(root).getCenter(spec.centre)} else {whole.visible = true; root.visible = false}},
+        info:`${mm.join(' x ')} mm · ${m.triangles.toLocaleString()} triangles\nshape data only: no motion or material in the file`,
+        more:[{label:'put away', run:() => {change(key,{out:0}); put()}}]}));
+      stand.userData.use = t.object.userData.use; say(`${m.name}: E to inspect`); stale(); sunMoved();
+    } catch (e) {say(e.message)}
+    busy = false;
+  }
+  function put() {
+    if (t) {scene.remove(t.object); things.splice(things.indexOf(t),1); t = null}
+    stand.userData.use = {label:() => 'bring out '+m.name, run:() => {change(key,{out:1}); out()}}; stale();
+  }
+  put(); hook(key, rec => rec.out ? out() : put());
+  sources[key] = async () => {const root = await model(await lib.data(m.id)), list = []; root.traverse(o => o.isMesh && list.push(o)); return [list, 1]};
+}
+{const free = {lab:[...SPOTS], yard:[...YARD]};
+for (const m of lib.models()) {const big = Math.max(...[].concat(typeof m.mm=='string' ? m.mm.split(' x ') : m.mm).map(Number))>2000, spot = free[big?'yard':'lab'].shift(); if (spot) exhibit(m, spot)}}
+
+forgeBench(-52, -29); hooks.forge = () => showBench();
+
+{ // the seat-belt airbag, real size, on a test rig at seat height
+  const sim = airbag.simulate(), rig = airbag.build(T), D = airbag.D, x = -58, z = -24, t = thing('airbag', 'exhibit', 'seat-belt airbag', x, z, 0);
+  rig.root.position.set(0,.47,0); t.body.add(rig.root); bake(rig.root);
+  for (const s of [-1,1]) box(.06,.47,.06,'metal_plate',x,.235,z+s*.23,{tint:0x555a60,solid:true,gain:2,tile:1});
+  label('seat-belt airbag', x, 1.25, z);
+  const links = dismantlable(t, rig.root), at = v => sim.rows[Math.round(v*(sim.rows.length-1))];
+  const run = openable(rig.gas, 'crash test', v => rig.inflate(at(v).V), 'airbag:test', [], ['run','reset'], [rig.root]);
+  run.rate = .2;                                                               // .12 s of crash, shown over 5 s
+  const need = ['crash_sensor','circuit_board','battery','module_case','firing_leads','initiator','inflator','gas_hose','airbag'];
+  const text = () => {
+    const r = at(run.value), J = v => v.toFixed(0).padStart(5), off = need.filter(n => rig.nodes[n].userData.part.off);
+    return (off.length ? `CANNOT DEPLOY: ${off.join(', ').replace(/_/g,' ')} removed\n` : '')+
+      `t ${(r.t*1000).toFixed(0)} ms · crash pulse ${Math.max(0, D.peak*Math.min(r.t/D.rise, 2-r.t/D.rise)).toFixed(1)} g, fires at ${D.fire} g (${(sim.fired*1000).toFixed(0)} ms)\n`+
+      `helium ${(sim.m0*1000).toFixed(1)} g in ${(D.Vc*1e6).toFixed(0)} cm3 · wall ${(sim.wall*1000).toFixed(1)} mm (SF ${D.safety})\n`+
+      `cylinder ${(r.pt/1e6).toFixed(1)} MPa ${r.Tt.toFixed(0)} K · orifice ${D.d*1000} mm\n`+
+      `bag ${(r.V*1000).toFixed(1)} L ${((r.pb-101325)/1000).toFixed(1)} kPa ${r.Tb.toFixed(0)} K\n`+
+      `energy, J\n cylinder   ${J(r.Ut)}\n bag        ${J(r.Ub)}\n pushed air ${J(r.W)}\n vented     ${J(r.out)}\n total      ${J(r.Ut+r.Ub+r.W+r.out)} (start ${sim.U0.toFixed(0)})\n`+
+      `head ${D.head} kg at ${D.dv_head} m/s = ${sim.energy.toFixed(0)} J\n into the bag ${sim.soft.toFixed(0)} g\n into a seat back ${sim.hard.toFixed(0)} g`;
+  };
+  const test = {label:() => run.want ? 'reset' : 'run crash test', run:() => {
+    if (!run.want && need.some(n => rig.nodes[n].userData.part.off)) return;
+    run.want = 1-run.want; change(run.key,{open:run.want});
+  }};
+  sources.airbag = async () => [links, 1000];
+  inspectable(t, () => ({name:'seat-belt airbag', info:'representative design; sizes partly assumed', object:t.object, actions:[test], text, forge:(p,mat) => toForge('airbag', links.indexOf(p.mesh), p.name, mat),
+    parts:links.map(n => ({name:n.userData.part.name, mesh:n, toggle:n.userData.part}))}));
+}
+
+// ---- a player character: one standing copy of the male or female model
 function figure(gender, height=gender=='male'?1.78:1.68) {                   // one copy of a character, standing
   const source = models[gender], root = clone(source), mixer = new T.AnimationMixer(root), clips = {};
   for (const [n,clip] of Object.entries(source.clips)) clips[n] = mixer.clipAction(clip);
   const pose = n => {mixer.stopAllAction(); clips[n].play(); mixer.update(0); root.updateMatrixWorld(true)};
   pose('idle'); const b = new T.Box3().setFromObject(root,true), s = height/(b.max.y-b.min.y);
   root.scale.multiplyScalar(s); root.position.y = -b.min.y*s;
-  return {root, mixer, pose};
+  const toe = root.getObjectByName('Bip01_L_Toe0'), at = new T.Vector3();
+  const pace = n => {                                  // how fast the planted foot goes back = the speed this clip walks at
+    const d = source.clips[n].duration, seen = [];
+    pose(n);
+    for (let k=0; k<=40; k++) {clips[n].time = d*k/40; mixer.update(0); root.updateMatrixWorld(true); seen.push(toe.getWorldPosition(at).clone())}
+    const low = Math.min(...seen.map(v => v.y)), high = Math.max(...seen.map(v => v.y)), steps = [];
+    for (let k=0; k<40; k++) if (seen[k].y < low+(high-low)*.2) steps.push(Math.hypot(seen[k+1].x-seen[k].x, seen[k+1].z-seen[k].z)/(d/40));
+    return steps.reduce((a,b) => a+b, 0)/steps.length;
+  };
+  const speeds = {walk:pace('walk'), run:pace('run')};
+  pose('idle');
+  return {root, mixer, pose, pace:speeds, ground:root.position.y};
 }
-function person_(t, height) {
-  const {root, mixer, pose} = figure(t.asset, height);
-  t.body.add(root); shadow(t,.45);
-  t.name = t.asset=='male' ? 'man' : 'woman'; t.thin = .3; movable(t); t.solid = solidOf(t);
-  const w = t.walker = {mode:0, mixer, node:t.object,
-    set(mode) {
-      if (w.mode && !mode) {t.solid = solidOf(t); store(t)}                      // remember where they stopped
-      if (mode && !w.mode) {const p = t.object.position, a = t.object.rotation.y; w.c = [p.x+Math.cos(a)*2, p.z-Math.sin(a)*2]; w.a = Math.atan2(p.z-w.c[1], p.x-w.c[0]); t.solid = null}
-      w.mode = mode; pose(['idle','walk','run'][mode]); dirty = true;
-    },
-    step(dt) {
-      w.a -= dt*[0,1.3,3.2][w.mode]/2; const p = t.object.position;
-      const x = w.c[0]+Math.cos(w.a)*2, z = w.c[1]+Math.sin(w.a)*2;
-      t.object.rotation.y = Math.atan2(x-p.x, z-p.z); p.x = x; p.z = z; mixer.update(dt);
-    }};
-  walkers.push(w);
-  t.object.userData.use = {label:() => ['walk','run','stop'][w.mode]+' · '+t.name, run:() => w.set((w.mode+1)%3)};
+// ---- asking for a new model: kept in the database here, and passed to the guild leader when you are both online
+function requestForm() {
+  const mk = (tag,props) => Object.assign(document.createElement(tag),props), input = mk('input',{placeholder:'which model do you want?', maxLength:200});
+  const list = lib.requests().map(r => mk('div',{textContent:`${r.who}: ${r.what}`}));
+  const send = () => {
+    if (!input.value.trim()) return;
+    const r = {id:crypto.randomUUID(), who:who.name, what:input.value.trim(), at:Math.round(Date.now()/1000)};
+    lib.request(r); net.send({t:'request', r}); requestForm(); say('request saved');
+  };
+  input.onkeydown = e => e.key=='Enter' && send();
+  $('asking').replaceChildren(input, mk('button',{textContent:'send request', onclick:send}), ...list);
 }
 
-// ---- uploads: your file -> exponent record -> stored here -> sent to the guild -> spawned as an object
-const spawned = new Set();
-async function spawn(id, name, record) {
-  if (spawned.has(id) || changes['up:'+id]?.gone) return;
-  spawned.add(id);
-  let m; try {m = await model(record)} catch {spawned.delete(id); return say(`Could not read ${name}. Use GLB, STL, OBJ or a self-contained GLTF.`)}
-  const rec = changes['up:'+id], [x,z] = rec?.on ? at(places[rec.on].pos,rec) : [me.x-Math.sin(yaw)*3, me.z-Math.cos(yaw)*3];
-  const b = new T.Box3().setFromObject(m), size = b.getSize(new T.Vector3()), big = Math.max(size.x,size.y,size.z), s = big>8||big<.2 ? 2/big : 1;   // mm files and specks become 2 m
-  const t = thing('up:'+id, 'upload', name.replace(/\.[^.]+$/,''), x, z, rec?.yaw||0), c = b.getCenter(new T.Vector3());
-  m.scale.setScalar(s); m.position.set(-c.x*s,-b.min.y*s,-c.z*s); t.body.add(m); t.upload = true;
-  shadow(t, Math.max(size.x,size.z)*s/2); movable(t); settle(t, rec||{}); stale();
-  return t;
-}
-async function upload(file) {
-  if (file.size>40e6) return say('Keep uploads under 40 MB for now.');
-  say('converting to exponent form…');
-  const bytes = new Uint8Array(await file.arrayBuffer()), safe = file.name.replace(/[^\w.\- ]/g,'_'), record = await zx({files:{[safe]:[0,bytes.length]}}, bytes), id = crypto.randomUUID();
-  const t = await spawn(id, safe, record); if (!t) return;
-  await db.put('uploads', prefix+id, {name:safe, record});
-  store(t); net.file(id, safe, record); say(`${safe} is in your guild. F carry · R turn · C colour · X remove`);
-}
-$('up').onclick = () => {document.exitPointerLock(); $('file').click()};
-$('file').onchange = e => {const file = e.target.files[0]; e.target.value = ''; if (file) upload(file)};
-
-// ---- walking, driving, boarding, carrying
+// ---- walking, carrying, inspecting
 const keys = {}, me = new T.Vector3(0,1.7,30), ray = new T.Raycaster(); ray.far = 4.5;
-let yaw = 0, pitch = 0, boarded = null, focus = {}, drawn = 0;
+let hop = 0, vy = 0, duck = 0, dip = 0, yaw = 0, pitch = 0, stride = 0, wide = 0, vel = {x:0, z:0}, focus = {}, drawn = 0;
+const shop = workshop({sources, store:{
+  all:() => Object.entries(changes).filter(([k,v]) => k.startsWith('proj:') && v.p).map(([,v]) => structuredClone(v.p)),
+  put:rec => change('proj:'+rec.id, {p:rec}), remove:id => change('proj:'+id, {p:null}),
+  old:k => structuredClone(changes[k.replace('ex:','mod:')]?.m||{}),
+}});
+const inspector_ = inspector(T, {canvas:R.domElement, panel:$('panel'), dock:$('dock'), ink:$('ink'), shop, say:t => say(t), materials:databank.materials, tools:forgeTools({db:databank, redraw:() => stale()}), redraw:() => stale(), onClose:() => {document.body.classList.remove('inspecting'); cam.near = .1; cam.updateProjectionMatrix()}});
+R.localClippingEnabled = true;                                                  // for section cuts
+function inspect(spec) {
+  document.exitPointerLock(); Object.keys(keys).forEach(k => keys[k] = false); document.body.classList.add('inspecting'); $('ask').textContent = ''; pocket(); $('map').classList.remove('big');
+  inspector_.open(spec);
+}
 const inside = (x,z,r,[a,b,c,d]) => x>a-r && x<b+r && z>c-r && z<d+r;
 const blocked = (x,z,r=.35) => walls.some(w => inside(x,z,r,w))
-  || things.some(t => t.solid && t!=carried && t!=driving && inside(x,z,r,t.solid) && !inside(me.x,me.z,r,t.solid))
+  || things.some(t => t.solid && t!=carried && inside(x,z,r,t.solid) && !inside(me.x,me.z,r,t.solid))
   || doors.some(o => o.p.value<.8 && Math.abs(x-o.x)<o.hx+r && Math.abs(z-o.z)<o.hz+r);
+let target = null;
 function aim() {
-  focus = {}; $('ask').classList.toggle('mod', !!editing);
-  if (editing) return $('ask').textContent = `MODIFY ${editing.name}\n` + (editing.t ? 'arrows move (Shift: faster) · Q E turn · R F height · + - size\n' : '') + 'C colour · Backspace reset · M done';
+  focus = {}; let found = null;
+  if (inspector_.spec) {target = null; return $('ask').textContent = ''}
   ray.setFromCamera({x:0,y:0},cam);
-  const hit = ray.intersectObjects(scene.children.filter(o => o!=sky && o!=carried?.object && o!=self.g && o!=signs)).find(h => {for (let o=h.object; o; o=o.parent) if (!o.visible) return false; return true});
-  for (let o = hit?.object; o; o = o.parent) for (const k of ['use','grab','paint','mod']) focus[k] ||= o.userData[k];
-  $('ask').textContent = driving ? 'E  get out' : boarded ? 'E  leave the jet' : carried ? 'F  put down\nR  turn' :
-    [focus.use && 'E  '+focus.use.label(), focus.mod && 'M  modify '+focus.mod.name, focus.grab && 'F  carry '+focus.grab.t.name, focus.paint && 'C  change colour', focus.grab?.t.upload && 'X  remove '+focus.grab.t.name].filter(Boolean).join('\n');
+  const hit = ray.intersectObjects(scene.children.filter(o => o!=sky && o!=carried?.object && o!=self.g && o!=signs && o!=labels)).find(h => {for (let o=h.object; o; o=o.parent) if (!o.visible) return false; return true});
+  for (let o = hit?.object; o; o = o.parent) for (const k of ['use','grab']) if (o.userData[k]) {focus[k] ||= o.userData[k]; found ||= o}
+  if (carried) found = null;
+  if (found!=target) {target = found; dirty = true}
+  const keys_ = carried ? [['F','put down']] : [focus.use && ['E', focus.use.label()], focus.grab && !focus.use?.label().startsWith('bring') && ['F','pick up']].filter(Boolean);
+  const text = keys_.map(([k,t]) => k+'  '+t).join('\n');
+  if ($('ask').textContent.replace(/\s+/g,' ')!=text.replace(/\s+/g,' ')) $('ask').replaceChildren(...keys_.flatMap(([k,t],n) => [n ? '\n' : '', Object.assign(document.createElement('kbd'),{textContent:k}), '  '+t]));
+  place();
+}
+function place() {                                                              // the hint stands beside the object
+  if (!$('ask').textContent) return;
+  let x = innerWidth/2+30, y = innerHeight/2+20;
+  if (target) {
+    const b = new T.Box3().setFromObject(target), v = new T.Vector3();
+    let right = -1e9, mid = 0, seen = true;
+    for (let i=0; i<8; i++) {v.set(i&1?b.max.x:b.min.x, i&2?b.max.y:b.min.y, i&4?b.max.z:b.min.z).project(cam); if (v.z>1) seen = false; right = Math.max(right,(v.x+1)/2*innerWidth); mid += (1-v.y)/2*innerHeight/8}
+    if (seen && right+16+$('ask').offsetWidth < innerWidth-(mid>270 ? 8 : 220)) {x = right+16; y = mid-20}   // too big to stand beside: stay by the crosshair
+  }
+  const el = $('ask'); el.style.left = T.MathUtils.clamp(x, 8, innerWidth-el.offsetWidth-8)+'px'; el.style.top = T.MathUtils.clamp(y, 60, innerHeight-el.offsetHeight-60)+'px';
+}
+function outline() {
+  if (!target || inspector_.spec) return;
+  const hidden = [];
+  target.traverse(o => {if (o.visible && (o.isSprite || o.isMesh && o.material.transparent)) {o.visible = false; hidden.push(o)}});   // soft shadows and glows have no rim
+  R.autoClear = false; R.setRenderTarget(mask); R.setClearAlpha(0); R.clear(); R.render(target,cam);
+  R.setRenderTarget(null); R.setClearAlpha(1); R.render(rim,cam); R.autoClear = true;
+  for (const o of hidden) o.visible = true;
 }
 const store = t => change(t.key, {...linkTo(t.object.position.x,t.object.position.z), yaw:t.object.rotation.y, y:t.object.position.y, s:t.object.scale.x});
-// modify mode: the camera holds still and only the chosen object is processed
-function modify(code) {
-  const t = editing.t, o = t?.object, step = keys.ShiftLeft||keys.ShiftRight ? 1 : .25, fx = -Math.sin(yaw), fz = -Math.cos(yaw);
-  const move = {ArrowUp:[fx,fz], ArrowDown:[-fx,-fz], ArrowRight:[-fz,fx], ArrowLeft:[fz,-fx]}[code];
-  if (code=='KeyM' || code=='Enter') {if (t) t.solid = solidOf(t); editing = null; stale(); return}
-  if (code=='KeyC') editing.paint();
-  else if (code=='Backspace') {editing.reset(); if (t) {change(t.key,t.home); settle(t,changes[t.key])}}
-  else if (t) {
-    if (move) {o.position.x += move[0]*step; o.position.z += move[1]*step}
-    else if (code=='KeyQ') o.rotation.y += Math.PI/12; else if (code=='KeyE') o.rotation.y -= Math.PI/12;
-    else if (code=='KeyR') o.position.y = Math.min(20,o.position.y+step); else if (code=='KeyF') o.position.y = Math.max(0,o.position.y-step);
-    else if (code=='Equal'||code=='NumpadAdd') o.scale.setScalar(Math.min(4,o.scale.x*1.1)); else if (code=='Minus'||code=='NumpadSubtract') o.scale.setScalar(Math.max(.25,o.scale.x/1.1));
-    else return;
-    store(t);
-  }
-  dirty = true; aim();
-}
 function act(code) {
-  if (editing) return modify(code);
-  if (code=='KeyM' && focus.mod && !carried && !driving && !boarded) {
-    editing = focus.mod; const w = editing.t?.walker; if (w?.mode) w.set(0);
-    if (editing.t) editing.t.solid = null;
-    stale(); return;
-  }
-  if (code=='KeyE') {
-    if (boarded) boarded = null;
-    else if (driving) {const o = driving.object; store(driving); driving.solid = solidOf(driving); driving = null; me.x += Math.cos(yaw)*2.4; me.z -= Math.sin(yaw)*2.4}
-    else focus.use?.run();
-  }
-  if (code=='KeyF' && !driving && !boarded) {
+  if (inspector_.spec) {if (code=='KeyE' || code=='Escape') inspector_.close(); return}
+  if ((code=='KeyE' && focus.use) || (code=='KeyF' && (carried || focus.grab))) {reachUntil = performance.now()+420; dirty = true}
+  if (code=='KeyE') focus.use?.run();
+  if (code=='KeyF') {
     if (carried) {const t = carried; carried = null; t.object.position.y = 0; t.solid = solidOf(t); store(t)}
-    else if (focus.grab) {carried = focus.grab.t; carried.walker?.set(0); carried.solid = null}
+    else if (focus.grab && focus.grab.t.asset!='exhibit') {carried = focus.grab.t; carried.solid = null}
   }
-  if (code=='KeyR' && (carried||focus.grab)) {const t = carried||focus.grab.t; t.object.rotation.y += Math.PI/8; if (!carried) {t.solid = solidOf(t); store(t)}}
-  if (code=='KeyC') focus.paint?.();
-  if (code=='KeyX' && focus.grab?.t.upload && !carried) {const t = focus.grab.t; change(t.key,{gone:1}); settle(t,changes[t.key])}
+  if (code=='KeyR' && carried) carried.object.rotation.y += Math.PI/8;
   stale();
 }
 onkeydown = e => {
   if (e.code=='Tab') {e.preventDefault(); return settings($('settings').hidden)}
-  if (!$('settings').hidden) {if (e.code=='Escape') settings(false); return}
+  if (e.code=='Escape' && !$('settings').hidden) return settings(false);
+  if (!$('settings').hidden) return;
+  if (!$('tv').hidden) {e.preventDefault(); if (!e.repeat && (e.code=='KeyE' || e.code=='Escape')) closeTv(); return}
   if (/INPUT|SELECT/.test(document.activeElement?.tagName)) return;
-  if (e.code=='KeyV' && !editing) {prefs.third = $('third').checked = !prefs.third; return applyPrefs()}
+  if (e.code=='KeyQ') {if (!e.repeat && !inspector_.spec) wheel(true); return}
+  if (e.code=='KeyM') return $('map').classList.toggle('big');
+  if (e.code=='KeyP' && !inspector_.spec) return takePhone();
+  if (e.code=='KeyV' && !inspector_.spec) {prefs.third = $('third').checked = !prefs.third; return applyPrefs()}
   if (e.code=='Enter') {e.preventDefault(); document.exitPointerLock(); return $('say').focus()}
-  keys[e.code] = true; if (editing) e.preventDefault(); if (!e.repeat || editing) act(e.code);
+  if (e.code=='Space') e.preventDefault();
+  press(e.code, e.repeat);
 };
-onkeyup = e => keys[e.code] = false; onblur = () => Object.keys(keys).forEach(k => keys[k] = false);
-R.domElement.onclick = () => {document.activeElement?.blur(); R.domElement.requestPointerLock()};
-onmousemove = e => {if (document.pointerLockElement && !editing && (e.movementX||e.movementY)) {yaw -= e.movementX*.0022*prefs.sens; pitch = T.MathUtils.clamp(pitch-e.movementY*.0022*prefs.sens,-1.4,1.4); dirty = true}};
+function press(code, repeat) {
+  if (inspector_.spec) {if (!repeat) act(code); return}
+  keys[code] = true; if (code=='KeyZ') dirty = true;
+  if (code=='Space' && !hop) vy = 4.5;
+  if (!repeat) act(code);
+}
+// ---- phones and tablets: left half of the screen walks, right half looks, buttons do the rest
+const stick = {x:0, y:0}, fingers = new Map(), touch = matchMedia('(pointer:coarse)').matches;
+R.domElement.onpointerdown = e => {if (e.pointerType=='touch' && !inspector_.spec) {fingers.set(e.pointerId, {x:e.clientX, y:e.clientY, walk:e.clientX<innerWidth/2}); R.domElement.setPointerCapture(e.pointerId)}};
+R.domElement.onpointermove = e => {
+  const f = fingers.get(e.pointerId); if (!f) return;
+  const dx = e.clientX-f.x, dy = e.clientY-f.y;
+  if (f.walk) {stick.x = T.MathUtils.clamp(dx/60,-1,1); stick.y = T.MathUtils.clamp(dy/60,-1,1)}
+  else {if (!inspector_.spec) {yaw -= dx*.005*prefs.sens; pitch = T.MathUtils.clamp(pitch-dy*.005*prefs.sens,-1.4,1.4); dirty = true} f.x = e.clientX; f.y = e.clientY}
+};
+R.domElement.onpointerup = R.domElement.onpointercancel = e => {if (fingers.get(e.pointerId)?.walk) stick.x = stick.y = 0; fingers.delete(e.pointerId)};
+if (touch) {
+  document.body.classList.add('touch'); $('touch').hidden = false; $('tip').textContent = '';
+  const buttons = {wheel:'KeyQ', jump:'Space', crouch:'KeyC', 'E use':'KeyE', 'F pick up':'KeyF', 'R turn':'KeyR', view:'KeyV', zoom:'KeyZ', chat:'Enter'};
+  $('touch').replaceChildren(...Object.entries(buttons).map(([label,code]) => {
+    const b = document.createElement('button'); b.textContent = label;
+    b.onpointerdown = e => {e.preventDefault(); if (code=='KeyQ') {chosen = -1; wheel($('wheel').hidden)} else if (code=='KeyC') {keys.KeyC = !keys.KeyC; dirty = true} else if (code=='KeyV') {prefs.third = $('third').checked = !prefs.third; applyPrefs()} else if (code=='Enter') $('say').focus(); else press(code)};
+    b.onpointerup = b.onpointercancel = () => {if (code!='KeyC') {keys[code] = false; dirty = true}};
+    return b;
+  }));
+}
+onkeyup = e => {if (e.code=='KeyQ') wheel(false); keys[e.code] = false; if (e.code=='KeyZ') dirty = true}; onblur = () => {chosen = -1; wheel(false); Object.keys(keys).forEach(k => keys[k] = false)};
+R.domElement.onclick = () => {if (inspector_.spec) return; document.activeElement?.blur(); if (!matchMedia('(pointer:coarse)').matches) R.domElement.requestPointerLock()};
+onmousemove = e => {if (!$('wheel').hidden) return point(e.movementX, e.movementY); if (document.pointerLockElement && !inspector_.spec && (e.movementX||e.movementY)) {yaw -= e.movementX*.0022*prefs.sens; pitch = T.MathUtils.clamp(pitch-e.movementY*.0022*prefs.sens,-1.4,1.4); dirty = true}};
+
+const holding = () => inspector_.spec ? 1 : $('phone').classList.contains('up') ? 2 : 0;
+
+// ---- your phone: what the guild is doing, in your hand. Pairing a real phone comes later
+const chat = [];
+function phone(app) {
+  const box_ = $('phone'), mk = (tag,props,...kids) => {const e = Object.assign(document.createElement(tag),props); e.append(...kids); return e};
+  const tab = (text, run) => mk('button',{textContent:text, onclick:run});
+  const others = [...net.peers.values()].filter(p => p.data.readyState=='open').map(p => p.name);
+  const screens = {
+    home:`Guild ${who.guild}\n${others.length+1} online: ${[who.name+' (you)',...others].join(', ')}`,
+    chat:chat.join('\n') || 'No messages yet. Press Enter to write one.',
+    link:'Linking your real phone is not built yet.\nThis screen is where it will pair.',
+  };
+  box_.replaceChildren(mk('h1',{textContent:new Date().toLocaleTimeString([], {hour:'2-digit', minute:'2-digit'})}),
+    mk('div',{className:'screen', textContent:screens[app]}),
+    mk('div',{className:'apps'}, tab('home',() => phone('home')), tab('messages',() => phone('chat')), tab('map',() => {pocket(); $('map').classList.add('big')}), tab('link my phone',() => phone('link')), tab('start call',() => $('call').click()), tab('put away',pocket)));
+}
+const pocket = () => {$('phone').classList.remove('up'); dirty = true};
+function takePhone() {
+  if ($('phone').classList.contains('up')) return pocket();
+  document.exitPointerLock(); phone('home'); $('phone').classList.add('up'); dirty = true;
+}
+$('mobile').onclick = () => {settings(false); takePhone()};
+
+// ---- your own arms, seen in first person: a second copy of your character hung on the camera, drawn over the world
+let arms = null, reachUntil = 0, reach = 0, carry = 0, sway = 0;
+const near_ = new T.Plane(), upright = new T.Quaternion(0,1,0,0), axis_ = {side:new T.Vector3(), front:new T.Vector3(), up:new T.Vector3()};
+function makeArms() {
+  const g = new T.Group(), f = figure(who.gender=='female'?'female':'male'), bone = n => f.root.getObjectByName('Bip01_'+n);
+  g.add(f.root); f.root.position.y = f.ground-(who.gender=='female' ? 1.33 : 1.42);        // the eyes sit where the camera is
+  bone('Head')?.scale.setScalar(.001);
+  const joints = ['L_UpperArm','R_UpperArm','L_Forearm','R_Forearm'].map(n => [n, bone(n)]).filter(j => j[1]);
+  arms = {g, joints:joints.map(([n,b]) => [n, b, b.quaternion.clone()])};
+}
+// how far each joint turns: forwards about your sideways axis, and (for a wave) about the forward axis
+function armTurns() {
+  const t = performance.now()/1000, e = emoting(), r = reach, c = carry*(1-r), w = sway;
+  const turns = {L_UpperArm:[-.5-.45*c+w,0], R_UpperArm:[-.5-.45*c-w-.85*r,0], L_Forearm:[-1.25+.3*c,0], R_Forearm:[-1.25+.3*c+1*r,0]};
+  if (e=='wave') Object.assign(turns, {R_UpperArm:[-.85,0], R_Forearm:[-1.3,.4*Math.sin(t*11)]});
+  if (e=='cheer') for (const s of 'LR') turns[s+'_UpperArm'] = [-1.05-.12*Math.sin(t*9),0], turns[s+'_Forearm'] = [-1.15,0];
+  if (e=='point') Object.assign(turns, {R_UpperArm:[-1.4,0], R_Forearm:[-.1,0]});
+  return turns;
+}
+function drawHands() {
+  if (prefs.third || inspector_.spec || !arms) return;
+  const g = arms.g;
+  g.position.copy(cam.position); g.quaternion.copy(cam.quaternion).multiply(upright);
+  g.position.y += Math.sin(stride*Math.PI/.75)*.012-duck*.02;
+  for (const [,b,rest] of arms.joints) b.quaternion.copy(rest);
+  axis_.side.set(1,0,0).applyQuaternion(g.quaternion); axis_.front.set(0,0,1).applyQuaternion(g.quaternion);
+  const turns = armTurns(), inward = Math.max(0,1-cam.aspect)*.8; axis_.up.set(0,1,0).applyQuaternion(g.quaternion);
+  for (const [name,b] of arms.joints) {
+    g.updateMatrixWorld(true); const [fwd,roll] = turns[name];
+    b.parent.getWorldQuaternion(pq); turn.setFromAxisAngle(axis_.side,fwd).premultiply(new T.Quaternion().setFromAxisAngle(axis_.front,roll));
+    if (name.endsWith('UpperArm')) turn.premultiply(new T.Quaternion().setFromAxisAngle(axis_.up, name[0]=='R' ? inward : -inward));
+    b.quaternion.premultiply(pq.clone().invert().multiply(turn).multiply(pq));
+  }
+  g.updateMatrixWorld(true);
+  cam.getWorldDirection(near_.normal); near_.constant = -near_.normal.dot(cam.position)-.17;    // nothing of your own body closer than this is drawn
+  R.clippingPlanes = [near_]; R.autoClear = false; R.clearDepth(); R.render(g,cam); R.autoClear = true; R.clippingPlanes = [];
+}
+function moveHands(dt, went, speed) {                                           // ease into a reach or a carry, swing when running
+  const to = (v,goal) => v<goal ? Math.min(goal,v+dt*7) : Math.max(goal,v-dt*5), was = reach+carry+sway;
+  reach = to(reach, performance.now()<reachUntil ? 1 : 0); carry = to(carry, carried ? 1 : 0);
+  sway = went && speed>4 ? Math.sin(stride*Math.PI/1.5)*.3 : 0;
+  if (reach+carry+sway!=was || emoting()) dirty = true;
+}
+
+// ---- the quick wheel: hold Q, move towards a choice, let go
+let emote = '', emoteUntil = 0, chosen = -1;
+const emoting = () => performance.now()<emoteUntil ? emote : '', aimed = {x:0, y:0};
+function play(name) {emote = name; emoteUntil = performance.now()+2600; dirty = true; if (!prefs.third) say(`you ${name} · press V to see yourself`)}
+const WHEEL = [['phone',() => takePhone()], ['tablet',() => focus.use?.label().startsWith('inspect') ? focus.use.run() : say('Look at an object you can inspect, then pick the tablet.')], ['Forge',() => openForge()],
+  ['map',() => $('map').classList.toggle('big')], ['view',() => {prefs.third = $('third').checked = !prefs.third; applyPrefs(); dirty = true}], ['wave',() => play('wave')], ['cheer',() => play('cheer')], ['point',() => play('point')]];
+$('wheel').replaceChildren(...WHEEL.map(([name],i) => {
+  const b = Object.assign(document.createElement('button'),{textContent:name, onclick:() => {chosen = i; wheel(false)}}), a = i*Math.PI/4;
+  b.style.left = Math.sin(a)*122+'px'; b.style.top = -Math.cos(a)*122+'px'; return b;
+}));
+function choose(i) {chosen = i; [...$('wheel').children].forEach((b,n) => b.classList.toggle('on', n==i))}
+function wheel(open) {
+  if (open==!$('wheel').hidden) return;
+  $('wheel').hidden = !open;
+  if (open) {aimed.x = aimed.y = 0; choose(-1)} else if (chosen>=0) WHEEL[chosen][1]();
+}
+function point(dx, dy) {                                                        // which slice the mouse has gone towards
+  aimed.x = T.MathUtils.clamp(aimed.x+dx,-120,120); aimed.y = T.MathUtils.clamp(aimed.y+dy,-120,120);
+  if (Math.hypot(aimed.x,aimed.y)>30) choose((Math.round(Math.atan2(aimed.x,-aimed.y)/(Math.PI/4))+8)%8);
+}
+
+// ---- the map: the compound from above, you and your guild
+function drawMap() {
+  const c = $('map'), x = c.getContext('2d'), S = c.width/210, at_ = (wx,wz) => [(wx+105)*S, (wz+101)*S];
+  x.clearRect(0,0,c.width,c.height); x.textAlign = 'center';
+  x.strokeStyle = '#9a5b45'; x.lineWidth = 6; x.strokeRect(...at_(HOME.x0,HOME.z0), (HOME.x1-HOME.x0)*S, (HOME.z1-HOME.z0)*S);
+  x.fillStyle = '#444b'; x.fillRect(...at_(-5,15), 10*S, 85*S);
+  for (const p of Object.values(places)) {
+    const [w,d] = p.size, [px,pz] = p.pos;
+    if (w) {x.fillStyle = '#2b4a63'; x.fillRect(...at_(px-w/2,pz-d/2), w*S, d*S)}
+    x.fillStyle = '#cde'; x.font = '21px monospace'; x.fillText(p.name, ...at_(px, pz+(w?1:-3)));
+  }
+  const dot = (wx,wz,angle,color,name) => {
+    const [a,b] = at_(wx,wz); x.save(); x.translate(a,b); x.rotate(-angle); x.fillStyle = color; x.strokeStyle = '#000'; x.lineWidth = 3;
+    x.beginPath(); x.moveTo(0,-20); x.lineTo(13,13); x.lineTo(0,5); x.lineTo(-13,13); x.closePath(); x.stroke(); x.fill(); x.restore();
+    x.font = 'bold 24px monospace'; x.fillStyle = color; x.fillText(name, a, b+36);
+  };
+  for (const [id,a] of mates) dot(a.g.position.x, a.g.position.z, a.g.rotation.y-Math.PI, '#7dff9a', net.peers.get(id)?.name || 'guild');
+  dot(me.x, me.z, yaw, '#ffb347', 'you');
+  if (!$('settings').hidden) {const big = $('map2').getContext('2d'); big.clearRect(0,0,760,760); big.drawImage(c,0,0)}
+}
+setInterval(drawMap, 200);
+$('map').onclick = () => $('map').classList.toggle('big');
 
 const signs = new T.Group(); scene.add(signs);                                // names over the homes
 let members = [];
 // ---- the guild: live positions, chat, calls and shared changes, straight between the five browsers
 const mates = new Map();
-const line = (name,text) => {const d = document.createElement('div'); d.textContent = `${name}: ${text}`; $('log').append(d); while ($('log').children.length>8) $('log').firstChild.remove()};
+const line = (name,text) => {chat.push(`${name}: ${text}`); if (chat.length>30) chat.shift(); const d = document.createElement('div'); d.textContent = `${name}: ${text}`; $('log').append(d); while ($('log').children.length>8) $('log').firstChild.remove()};
 function avatar(name, gender) {
   const g = new T.Group(), f = figure(gender=='female'?'female':'male'), label = tag(name); label.position.y = 2.05;
-  g.add(f.root, label); scene.add(g);
-  return {g, f, mode:0, moved:0};
+  const under = new T.Mesh(new T.PlaneGeometry(1,1).rotateX(-Math.PI/2), blob); under.position.y = .066; under.raycast = () => {};
+  g.add(f.root, label, under); scene.add(g);
+  return {g, f, under, mode:0, to:null, duck:0, air:0, bent:[]};
 }
-function walk(who_, mode) {if (who_.mode!=mode) {who_.mode = mode; who_.f.pose(['idle','walk','run'][mode]); dirty = true}}
-const video = (id, name, stream, muted) => {let v = $('v'+id); if (!v) {v = Object.assign(document.createElement('video'),{id:'v'+id, autoplay:true, playsInline:true, title:name, muted}); $('videos').append(v)} v.srcObject = stream};
+// crouching and jumping: there is no clip for them, so the joints are bent on top of whatever clip is playing
+const BEND = [['Spine',.45,0,0],['L_Thigh',-1.25,-.7,0],['R_Thigh',-1.25,-.35,0],['L_Calf',2.2,1.4,0],['R_Calf',2.2,.9,0],['L_Foot',-.95,-.5,0],['R_Foot',-.95,-.3,0],['L_UpperArm',-.35,-1.1,-.35],['R_UpperArm',-.35,-1.1,-.35],['L_Forearm',0,0,-1.3],['R_Forearm',0,0,-1.3]];
+const EMOTES = {
+  wave:t => ({R_UpperArm:['front',-2.5], R_Forearm:['front',-.6+.55*Math.sin(t*11)]}),
+  cheer:t => ({R_UpperArm:['front',-2.6-.2*Math.sin(t*9)], L_UpperArm:['front',2.6+.2*Math.sin(t*9)]}),
+  point:() => ({R_UpperArm:['side',-1.5]}),
+};
+const front = new T.Vector3(), side = new T.Vector3(), turn = new T.Quaternion(), pq = new T.Quaternion(), foot = new T.Vector3();
+function bend(a, duck, air, dt, play, holding=0) {
+  a.under.position.y = .066-a.g.position.y;                                     // the shadow stays on the floor                          // holding: 1 tablet, 2 phone
+  for (const [bone,q] of a.bent) bone.quaternion.copy(q);                       // undo last frame before the clip moves on
+  a.bent.length = 0; const root = a.f.root; root.position.y = a.f.ground;
+  play();
+  const step = (v,to) => v<to ? Math.min(to,v+dt*6) : Math.max(to,v-dt*6), was = a.duck+a.air;
+  a.duck = step(a.duck,duck); a.air = step(a.air,air); const hold = holding ? 1 : 0, had = a.held; a.held = holding;
+  if (a.device) {a.device.visible = !!holding; a.device.scale.setScalar(holding==2 ? .45 : 1)} else if (holding) device(a, holding);
+  const pose_ = EMOTES[a.emote]?.(performance.now()/1000), waved = a.waved; a.waved = !!pose_;
+  if (!a.duck && !a.air && !hold && !pose_) {if (was || had || waved) dirty = true; return !!(was || had || waved)}
+  a.g.updateMatrixWorld(true); side.set(1,0,0).applyQuaternion(a.g.quaternion); front.set(0,0,1).applyQuaternion(a.g.quaternion);
+  const toes = ['L','R'].map(s => root.getObjectByName(`Bip01_${s}_Toe0`)), low = () => Math.min(...toes.map(t => t.getWorldPosition(foot).y));
+  const before = low();
+  for (const [name,c,j,h] of BEND) {
+    const bone = root.getObjectByName('Bip01_'+name); if (!bone) continue;
+    a.bent.push([bone,bone.quaternion.clone()]);
+    bone.parent.getWorldQuaternion(pq); turn.setFromAxisAngle(side, c*a.duck+j*a.air*(1-a.duck)+h*hold);
+    const e = pose_?.[name]; if (e) turn.premultiply(new T.Quaternion().setFromAxisAngle(e[0]=='side' ? side : front, e[1]));
+    bone.quaternion.premultiply(pq.clone().invert().multiply(turn).multiply(pq)); bone.updateMatrixWorld(true);
+  }
+  if (!a.air) root.position.y += before-low();                                  // crouched, the feet stay on the floor
+  dirty = true; return true;
+}
+function device(a, holding) {                                                 // what the others see in your hands
+  a.device = new T.Group();
+  const shell = new T.Mesh(new T.BoxGeometry(.34,.23,.014), new T.MeshBasicMaterial({color:0x15171c})), screen = new T.Mesh(new T.PlaneGeometry(.31,.2), new T.MeshBasicMaterial({color:0x58c8ff}));
+  screen.position.z = -.008; screen.rotation.y = Math.PI; a.device.add(shell, screen);
+  a.device.position.set(0,1.12,.36); a.device.rotation.x = .6; a.device.scale.setScalar(holding==2 ? .45 : 1); a.g.add(a.device);
+}
+// stand, walk or run by how fast the body really moves, with the clip played at that pace
+function animate(a, speed, back, dt) {
+  const mode = speed<.2 ? 0 : speed<4.8 ? 1 : 2, n = ['idle','walk','run'][mode];
+  if (a.mode!=mode) {a.mode = mode; a.f.pose(n); dirty = true}
+  if (mode) {a.f.mixer.update(dt*speed/a.f.pace[n]*(back?-1:1)); dirty = true}
+}
+const video = (id, name, stream, muted) => {
+  let tile = $('v'+id);
+  if (!tile) {
+    tile = Object.assign(document.createElement('div'),{id:'v'+id, className:'cam'});
+    tile.append(Object.assign(document.createElement('video'),{autoplay:true, playsInline:true, muted}), Object.assign(document.createElement('span'),{textContent:name})); $('videos').append(tile);
+  }
+  const v = tile.querySelector('video'); v.srcObject = stream; v.play().catch(() => say('Click the game to hear '+name))
+};
+addEventListener('click', () => document.querySelectorAll('video').forEach(v => v.paused && v.play().catch(() => {})));
 let lastPos = '';
-const mine = () => ({t:'pos', x:+me.x.toFixed(2), z:+me.z.toFixed(2), yaw:+yaw.toFixed(2)});
+const mine = () => ({t:'pos', x:+me.x.toFixed(2), z:+me.z.toFixed(2), y:+hop.toFixed(2), c:keys.KeyC?1:0, h:holding(), e:emoting(), yaw:+yaw.toFixed(2)});
 net = team(who, {
-  async join(id,name,gender) {
-    mates.set(id, avatar(name,gender)); line('guild', name+' connected'); refresh();
-    net.send({t:'sync', changes}, id); lastPos = '';                              // newcomers get what changed, then the uploads
-    for (const [file,u] of await db.all('uploads',prefix)) if (!changes['up:'+file]?.gone) net.file(file, u.name, u.record, id);
+  async join(id,name,gender,visitor) {
+    mates.set(id, avatar(name,gender)); line('guild', name+(visitor?' is visiting':' connected')); refresh();
+    net.send({t:'sync', changes}, id); lastPos = '';                              // newcomers get what changed
+    for (const r of lib.requests()) if (r.who==who.name) net.send({t:'request', r}, id);
   },
-  leave(id) {const a = mates.get(id); if (a) scene.remove(a.g); mates.delete(id); $('v'+id)?.remove(); stale()},
+  leave(id) {setTimeout(refresh, 500); const a = mates.get(id); if (a) scene.remove(a.g); mates.delete(id); $('v'+id)?.remove(); stale()},
   message(id,name,m) {
+    if (net.peers.get(id)?.visitor && !['pos','chat'].includes(m.t)) return;      // visitors only walk and talk
     if (m.t=='pos') {const a = mates.get(id); if (a) {
-      const far = Math.hypot(m.x-a.g.position.x, m.z-a.g.position.z); a.g.position.set(m.x,0,m.z); a.g.rotation.y = m.yaw+Math.PI;
-      if (far>.01) {walk(a, far>.4?2:1); a.moved = performance.now(); dirty = true} else if (!editing) stale()}}
+      if (!a.to) a.g.position.set(m.x,0,m.z);
+      const now = performance.now(), went = a.to ? Math.hypot(m.x-a.to.x, m.z-a.to.z)/Math.max(.04,(now-a.heard)/1000) : 0;   // their real speed, from their messages
+      a.speed = went>.05 ? (a.speed ? a.speed*.6+went*.4 : went) : 0;
+      a.from = a.g.position.clone(); a.t0 = now; a.span = T.MathUtils.clamp(now-(a.heard||now), 50, 220); a.heard = now; a.face = m.yaw+Math.PI;
+      a.to = new T.Vector3(m.x, m.y||0, m.z); a.to.c = m.c; a.to.h = m.h; a.emote = m.e; stale()}}
+    if (m.t=='request' && who.owner) {lib.request(m.r); say(`${name} asked for: ${String(m.r.what).slice(0,60)}`)}
     if (m.t=='reload') location.reload();
     if (m.t=='members') refresh();
     if (m.t=='chat') line(name, String(m.text).slice(0,300));
     if (m.t=='change') merge(m.key, m.rec);
     if (m.t=='sync') for (const [key,rec] of Object.entries(m.changes)) merge(key,rec);
   },
-  async file(id,name,record) {await db.put('uploads', prefix+id, {name, record}); spawn(id,name,record)},
   media:(id,name,stream) => video(id,name,stream,false),
 });
 setInterval(() => {const p = JSON.stringify(mine()); if (p!=lastPos && net.peers.size) {lastPos = p; net.position(mine())}}, 50);
 $('say').onkeydown = e => {if (e.key=='Enter' && $('say').value.trim()) {net.send({t:'chat', text:$('say').value}); line(who.name,$('say').value); $('say').value = ''} if (e.key=='Escape'||e.key=='Enter') $('say').blur()};
 $('call').onclick = async () => {try {video('me', who.name, await net.call(), true); $('call').disabled = true} catch {say('Camera or microphone was not allowed.')}};
-for (const [id,u] of await db.all('uploads',prefix)) await spawn(id, u.name, u.record);
 
 // ---- your character, your home, and the names over the homes
 let self = avatar(who.name, who.gender); self.g.remove(self.g.children[1]); self.g.visible = false;
@@ -506,71 +914,140 @@ function goHome() {
   const p = places[who.home], [w,d] = p.size, [x,z] = p.pos, [dx,dz] = {s:[0,1], e:[1,0], w:[-1,0], n:[0,-1]}[p.door];
   me.set(x+dx*(w/2+6), 1.7, z+dz*(d/2+6)); yaw = Math.atan2(dx,dz); stale();
 }
+let shown = '';
+const online = () => new Set([who.name, ...[...net.peers.values()].filter(p => p.data.readyState=='open').map(p => p.name)]);
 async function refresh() {
-  try {members = await who.members()} catch (e) {say(e.message)}
+  try {members = await who.members()} catch (e) {return say(e.message)}
+  if (!members.length) return location.reload();                                // removed from the guild
+  const here = online(); for (const m of members) m.here = here.has(m.name) || !!m.active;
+  const now = JSON.stringify(members.map(m => [m.name,m.home,m.gender,m.here,m.ip])); if (now==shown) return; shown = now;
+  who.home = members.find(m => m.name==who.name)?.home || who.home;
   signs.clear();
-  for (const m of members) {const p = places[m.home]; if (!p) continue; const s = tag(m.name+"'s home"); s.position.set(p.pos[0], p.size[2]+.9, p.pos[1]); s.scale.multiplyScalar(2.2); signs.add(s)}
-  const online = new Set([who.name, ...[...net.peers.values()].map(p => p.name)]);
-  $('about').textContent = who.guest ? 'playing without sign-in' : `${who.name} · guild ${who.guild} · ${who.gender}${who.owner?' · owner':''}`;
+  for (const [name,tv] of Object.entries(tvs)) {const owner = members.find(m => m.home==name); tv.title = owner ? owner.name+"'s screen" : name+' screen'; drawTv(tv)}
+  for (const m of members) {const p = places[m.home]; if (!p) continue; const s = tag(m.name+"'s home"+(m.here?'':' · inactive')); s.position.set(p.pos[0], p.size[2]+.9, p.pos[1]); s.scale.multiplyScalar(3.4); signs.add(s)}
+  $('about').textContent = who.guest ? 'playing without sign-in' : `${who.name} · guild ID ${who.guild} · ${who.gender}${who.owner?' · leader':''}`;
+  $('visitors').hidden = !who.owner || who.guest; if (who.owner && !who.guest) $('open').checked = !!await who.isOpen();
   $('myhome').replaceChildren(...HOMES.filter(h => !members.some(m => m.home==h && m.name!=who.name)).map(h => new Option(h, h, false, h==who.home)));
   $('members').replaceChildren(...members.map(m => {
     const row = document.createElement('div'), text = document.createElement('span');
-    text.textContent = `${m.name}${m.owner?' (owner)':''} · ${m.home||'no home yet'} · ${online.has(m.name)?'online':'offline'}${m.ip?' · '+m.ip:''}`; row.append(text);
+    text.textContent = `${m.name}${m.owner?' (leader)':''} · ${m.home||'no home'} · ${m.here?'active':'inactive'}${m.ip?' · '+m.ip:''}`; row.append(text);
     if (who.owner && !m.owner) {const b = document.createElement('button'); b.textContent = 'remove';
       b.onclick = async () => {if (!confirm(`Remove ${m.name} from your guild? That name cannot sign in again.`)) return; await who.remove(m.name); net.send({t:'reload'}); location.reload()}; row.append(b)}
     return row;
   }));
   stale();
 }
-const prefs = {third:false, sens:1, speed:5, fov:68, sharp:Math.min(devicePixelRatio,2), ...JSON.parse(localStorage.getItem('zygon-prefs')||'{}')};
+const prefs = {sens:1, walk:3.4, fov:68, sharp:matchMedia('(pointer:coarse)').matches ? 1 : Math.min(devicePixelRatio,2), quality:matchMedia('(pointer:coarse)').matches || navigator.hardwareConcurrency<=4 || navigator.deviceMemory<=4 ? 'low' : 'high', ...JSON.parse(localStorage.getItem('zygon-prefs')||'{}'), third:false};   // you always start in first person
 function applyPrefs() {
-  cam.fov = prefs.fov; sharp = prefs.sharp; onresize();
+  cam.fov = prefs.fov; sharp = prefs.sharp; onresize(); quality(prefs.quality=='high');
   localStorage.setItem('zygon-prefs', JSON.stringify(prefs));
 }
-for (const k of Object.keys(prefs)) {
+for (const k of ['sens','walk','fov','sharp','third','quality']) {   // older saved settings may hold more
   const el = $(k), box_ = el.type=='checkbox'; el[box_?'checked':'value'] = prefs[k];
-  el.oninput = () => {prefs[k] = box_ ? el.checked : +el.value; applyPrefs()};
+  el.oninput = () => {prefs[k] = box_ ? el.checked : k=='quality' ? el.value : +el.value; applyPrefs()};
 }
-function settings(open) {$('settings').hidden = !open; if (open) {document.exitPointerLock(); Object.keys(keys).forEach(k => keys[k] = false); refresh()} else document.activeElement?.blur()}
+function tab(name) {
+  for (const b of document.querySelectorAll('#settings nav [data-tab]')) b.classList.toggle('on', b.dataset.tab==name);
+  for (const v of document.querySelectorAll('#settings section')) v.classList.toggle('on', v.id==name);
+  if (name=='models') requestForm(); if (name=='maps') drawMap(); if (name=='options') stats();
+}
+function settings(open, name='guild') {$('settings').hidden = !open; if (open) {document.exitPointerLock(); Object.keys(keys).forEach(k => keys[k] = false); pocket(); refresh(); tab(name)} else document.activeElement?.blur()}
+for (const b of document.querySelectorAll('#settings nav [data-tab]')) b.onclick = () => tab(b.dataset.tab);
+$('keys').replaceChildren(...[['W A S D','walk'],['Shift','run'],['Space','jump'],['C','crouch (hold)'],['E','use or inspect'],['F','pick up, put down'],['R','turn what you carry'],['Z','zoom (hold)'],['V','see your character'],['Q','quick wheel (hold)'],['P','phone'],['M','big map'],['Enter','chat'],['Tab','this menu']].flatMap(([k,t]) => [Object.assign(document.createElement('kbd'),{textContent:k}), Object.assign(document.createElement('span'),{textContent:t})]));
 $('pickgender').hidden = !who.guest; $('logout').hidden = !!who.guest; $('mygender').value = who.gender;
-$('mygender').onchange = e => {who.setGender(e.target.value); scene.remove(self.g); self = avatar(who.name, who.gender); self.g.remove(self.g.children[1]); self.g.visible = false; refresh()};
+$('mygender').onchange = e => {who.setGender(e.target.value); shown = ''; scene.remove(self.g); self = avatar(who.name, who.gender); self.g.remove(self.g.children[1]); self.g.visible = false; makeArms(); refresh()};
+$('tv').querySelector('button').onclick = closeTv;
 $('gear').onclick = () => settings($('settings').hidden); $('close').onclick = () => settings(false); $('logout').onclick = () => location.reload();
-$('myhome').onchange = async e => {try {await who.setHome(e.target.value); goHome(); net.send({t:'members'})} catch (err) {say(err.message)} refresh()};
+$('myhome').onchange = async e => {try {await who.setHome(e.target.value); shown = ''; goHome(); net.send({t:'members'})} catch (err) {say(err.message)} refresh()};
+$('open').onchange = async e => {try {await who.setOpen(e.target.checked)} catch (err) {say(err.message)}};
 $('mic').onchange = $('camera').onchange = () => net.media(!!$('mic').checked, !!$('camera').checked);
-applyPrefs(); await refresh(); if (!who.guest) goHome();                  // without sign-in you start in the open yard
+makeArms(); applyPrefs(); await refresh(); setInterval(refresh, 10000); if (who.visit) {me.set(0,1.7,88); yaw = 0; stale()} else if (!who.guest) goHome();                  // without sign-in you start in the open yard
 
+// ---- no tutorial: one thing worth trying at a time, where you are; it goes for good once you have done it
+const learned = JSON.parse(localStorage.getItem('zygon-learned')||'{}'), coach = $('coach');
+let from_ = null, tipped = '', edits_ = 0;
+const forged = () => inspector_.spec?.history?.length || 0;
+const HINTS = [    // where, name, key with a keyboard, button on a touch screen, what it does, done?
+  ['world','walk','W A S D','left thumb','walk around', () => Math.hypot(me.x-from_.x, me.z-from_.z)>3],
+  ['world','look','mouse','right thumb','click, then look around', () => Math.abs(yaw-from_.yaw)>.7],
+  ['world','use','E','E use','walk up to anything that glows and open it', () => !!inspector_.spec],
+  ['world','run','Shift','push far','run', () => (keys.ShiftLeft||keys.ShiftRight||Math.hypot(stick.x,stick.y)>.9) && Math.hypot(me.x-from_.x, me.z-from_.z)>1],
+  ['world','wheel','hold Q','wheel','wave, point, take your phone', () => !$('wheel').hidden],
+  ['world','map','M','tap the map','see where everyone is', () => $('map').classList.contains('big')],
+  ['world','menu','Tab','⚙','your guild, settings and every control', () => !$('settings').hidden],
+  ['inspect','forge','Zygon Forge','Zygon Forge','see inside and rebuild your own copy', () => inspector_.blue],
+  ['forge','pick','click','tap','pick any part', () => !!inspector_.state?.picked],
+  ['forge','drag','drag','drag','move the part; the real machine stays as it is', () => forged()>0],
+  ['forge','undo','Ctrl+Z','Undo','take it back', () => forged()<edits_],
+  ['forge','merge','new empty','new empty','start a build, then copy parts into it from any machine', () => inspector_.spec?.project?.base===null],
+];
+coach.onclick = () => {if (tipped) learn(tipped)};
+function learn(name) {learned[name] = 1; localStorage.setItem('zygon-learned', JSON.stringify(learned)); tipped = ''; coach.classList.add('done')}
+setInterval(() => {
+  const where = inspector_.spec ? inspector_.blue ? 'forge' : inspector_.spec.key ? 'inspect' : '' : 'world';
+  from_ ||= {x:me.x, z:me.z, yaw};
+  for (const h of HINTS) if (h[0]==where && !learned[h[1]] && (tipped==h[1] || h[1]=='use' && inspector_.spec) && h[5]()) learn(h[1]);
+  edits_ = forged();
+  if (coach.classList.contains('done')) return void setTimeout(() => coach.classList.remove('done'), 500);
+  const h = HINTS.find(h => h[0]==where && !learned[h[1]]);
+  if ((h?.[1]||'')==tipped) return;
+  tipped = h?.[1]||''; from_ = {x:me.x, z:me.z, yaw};
+  coach.replaceChildren(); if (!h) return;
+  const k = document.createElement('kbd'); k.textContent = h[touch ? 3 : 2]; coach.append(k, h[4]);
+}, 250);
 const clock = new T.Clock();
 function step(dt) {
-  const f = (keys.KeyW?1:0)-(keys.KeyS?1:0), s = (keys.KeyD?1:0)-(keys.KeyA?1:0), v = (driving?11:keys.ShiftLeft?prefs.speed*2:prefs.speed)*dt/(Math.hypot(f,s)||1);
-  if ((f||s) && !boarded && !editing) {
-    const dx = (-Math.sin(yaw)*f+Math.cos(yaw)*(driving?0:s))*v, dz = (-Math.cos(yaw)*f-Math.sin(yaw)*(driving?0:s))*v, r = driving?1.2:.35;
-    if (driving) yaw -= s*(f||1)*1.6*dt;
-    if (!blocked(me.x+dx,me.z,r)) me.x = T.MathUtils.clamp(me.x+dx,-100,100);
-    if (!blocked(me.x,me.z+dz,r)) me.z = T.MathUtils.clamp(me.z+dz,-90,140);
+  const busy = inspector_.spec, f = busy ? 0 : (keys.KeyW?1:0)-(keys.KeyS?1:0)-stick.y, s = busy ? 0 : (keys.KeyD?1:0)-(keys.KeyA?1:0)+stick.x;
+  const low = !busy && !!keys.KeyC, speed = low ? prefs.walk*.4 : keys.ShiftLeft||keys.ShiftRight ? prefs.walk*2.2 : prefs.walk, x0 = me.x, z0 = me.z;
+  const per = speed/(Math.hypot(f,s)||1), ease = Math.min(1, dt*(f||s ? 11 : 15));    // you speed up and slow down, quickly
+  vel.x += ((-Math.sin(yaw)*f+Math.cos(yaw)*s)*per-vel.x)*ease; vel.z += ((-Math.cos(yaw)*f-Math.sin(yaw)*s)*per-vel.z)*ease;
+  if (busy || (!f && !s && Math.hypot(vel.x,vel.z)<.15)) vel.x = vel.z = 0;
+  if (vel.x||vel.z) {
+    if (!blocked(me.x+vel.x*dt,me.z)) me.x += vel.x*dt; else vel.x = 0;
+    if (!blocked(me.x,me.z+vel.z*dt)) me.z += vel.z*dt; else vel.z = 0;
     dirty = true;
   }
-  active = editing ? editing.nodes : [];                                        // in modify mode everything else is stopped
-  if (editing) return;
-  for (const p of parts) if (p.value!=p.want) {p.value = p.want>p.value ? Math.min(p.want,p.value+dt*2) : Math.max(p.want,p.value-dt*2); p.apply(p.value); active.push(...p.nodes); dirty = true}
-  for (const w of walkers) if (w.mode) {w.step(dt); active.push(w.node); dirty = true}
-  for (const a of mates.values()) if (a.mode) {
-    if (performance.now()-a.moved>250) walk(a,0); else {a.f.mixer.update(dt); active.push(a.g); dirty = true}
+  const went = Math.hypot(me.x-x0, me.z-z0); stride += went;
+  if (vy || hop) {vy -= 9.81*dt; hop += vy*dt; if (hop<=0) {dip = Math.min(.2,-vy*.04); hop = vy = 0} dirty = true}   // a jump: v = u - g t, knees give on landing
+  if (duck!=+low) {duck = low ? Math.min(1,duck+dt*6) : Math.max(0,duck-dt*6); dirty = true}
+  if (dip) {dip = Math.max(0,dip-dt*.8); dirty = true}
+  me.y = 1.7+hop-.65*duck-dip+(went && !hop ? Math.abs(Math.sin(stride*Math.PI/.75))*Math.min(.028, went/(dt||1)*.008) : 0);        // the head rises once a step
+  active = busy ? [busy.object] : [];                                          // while inspecting only that object is processed
+  for (const p of parts) if (p.value!=p.want) {p.value = p.want>p.value ? Math.min(p.want,p.value+dt*p.rate) : Math.max(p.want,p.value-dt*(p.want?p.rate:2)); p.apply(p.value); active.push(...p.nodes); dirty = true; if (p.value==p.want) sunMoved()}
+  for (const a of mates.values()) if (a.to) {
+    const p = a.g.position, k = a.from ? Math.min(1,(performance.now()-a.t0)/a.span) : 1;          // an even pace, not a chase
+    const dx = (a.from ? T.MathUtils.lerp(a.from.x,a.to.x,k) : a.to.x)-p.x, dz = (a.from ? T.MathUtils.lerp(a.from.z,a.to.z,k) : a.to.z)-p.z;
+    const off = a.face===undefined ? 0 : Math.atan2(Math.sin(a.face-a.g.rotation.y), Math.cos(a.face-a.g.rotation.y));
+    if (Math.abs(off)>.002) {a.g.rotation.y += off*Math.min(1,dt*14); dirty = true}
+    const moving = performance.now()-a.heard<250 ? a.speed : 0;   // no news: they stopped
+    p.x += dx; p.z += dz; p.y = a.to.y; if (dx||dz) dirty = true;
+    const was = a.mode; const bent = bend(a, a.to.c ? 1 : 0, a.to.y>.02 ? 1 : 0, dt, () => animate(a, moving, dx*Math.sin(a.g.rotation.y)+dz*Math.cos(a.g.rotation.y)<-.001, dt), a.to.h); if (a.mode || was || bent) active.push(a.g);
   }
-  walk(self, prefs.third && (f||s) && !driving && !boarded ? (keys.ShiftLeft?2:1) : 0); if (self.mode) {self.f.mixer.update(dt); dirty = true}
+  self.emote = emoting();
+  if (!busy && (prefs.third || mirrors.some(k => k.m.visible))) bend(self, +low, hop>.02 ? 1 : 0, dt, () => animate(self, went/(dt||1), f<0, dt), holding());
+  const running = went/(dt||1)>prefs.walk*1.4 ? 1 : 0;                        // running opens the view a little
+  if (wide!=running) {wide = Math.abs(running-wide)<.01 ? running : wide+(running-wide)*Math.min(1,dt*6); dirty = true}
+  moveHands(dt, went, speed); inspector_.tick();
 }
 function draw() {
   let back = 0;                                                                 // chase camera stops short of walls
-  const reach = driving ? 6 : prefs.third && !boarded ? 3 : 0; self.g.visible = reach==3; self.g.position.set(me.x,0,me.z); self.g.rotation.y = yaw+Math.PI; ray.far = 4.5+reach;
+  const busy = inspector_.spec, reach = prefs.third && !busy ? 3 : 0; self.g.visible = reach==3; self.g.position.set(me.x,hop,me.z); self.g.rotation.y = yaw+Math.PI; ray.far = 4.5+reach;
   while (back<reach && !walls.some(w => inside(me.x+Math.sin(yaw)*(back+.5), me.z+Math.cos(yaw)*(back+.5), .2, w))) back += .5;
-  cam.position.set(me.x+Math.sin(yaw)*back, me.y+(driving?1.3:0), me.z+Math.cos(yaw)*back); cam.rotation.set(pitch-(driving?.2:0),yaw,0,'YXZ');
-  if (driving) {driving.object.position.set(me.x,0,me.z); driving.object.rotation.y = yaw+Math.PI}
+  cam.position.set(me.x+Math.sin(yaw)*back, me.y, me.z+Math.cos(yaw)*back); cam.rotation.set(pitch,yaw,0,'YXZ');
   if (carried) {carried.object.position.set(me.x-Math.sin(yaw)*2.5, Math.max(0,.7+pitch*1.5), me.z-Math.cos(yaw)*2.5)}
-  if (boarded) {boarded.seat.updateWorldMatrix(true,false); boarded.seat.getWorldPosition(cam.position)}
+  if (busy) inspector_.camera(cam);
+  const fov = keys.KeyZ ? 18 : busy ? 45 : prefs.fov+wide*7; if (cam.fov!=fov) {cam.fov = fov; cam.updateProjectionMatrix()}
   cam.updateMatrixWorld();
+  const drawing = inspector_.blue;
+  if (drawing) {                                                                // Zygon Forge: only the drawing, on its own navy sheet
+    R.info.reset(); drawn++; cacheKey = ''; lastView = ''; R.setClearColor(0x040d18); R.autoClear = false; R.clear(); R.render(drawing.grid,cam);
+    drawing.object.updateWorldMatrix(true,true); R.render(drawing.object,cam); R.autoClear = true; R.setClearColor(0x000000); return;
+  }
+  for (const k of mirrors) k.m.visible = inside(me.x,me.z,0,k.room) && (!k.high || fancy);
   const view = cam.matrixWorld.elements.map(v => v.toFixed(4)).join(), still = view==lastView; lastView = view;
   R.info.reset(); drawn++;
-  if (!active.length || !still || driving || carried) {                          // the whole world
-    cacheKey = ''; alone = 0; scene.updateMatrixWorld(); sky.position.copy(cam.position); sky.updateMatrixWorld(); aim(); R.render(scene,cam); return;
+  if (!active.length || !still || carried) {                          // the whole world
+    cacheKey = ''; alone = 0; scene.updateMatrixWorld(); sky.position.copy(cam.position); sky.updateMatrixWorld(); aim(); R.render(scene,cam); outline(); drawHands(); return;
   }
   const key = view+active.map(n => n.id);
   if (key!=cacheKey) {                                                          // once: keep everything except the object in use
@@ -581,18 +1058,25 @@ function draw() {
   }
   R.render(paste,cam); R.autoClear = false;
   active.forEach(n => {n.updateWorldMatrix(true,true); R.render(n,cam)});
-  R.autoClear = true; alone = active.length;
+  R.autoClear = true; alone = active.length; outline(); drawHands();
 }
 let active = [], alone = 0, lastView = '';
-function hud() {
-  const where = me.z>SALT.z0&&me.z<SALT.z1&&Math.abs(me.x)<SALT.x1 ? 'visiting SALT WRIGHTS guild' : me.x>HOME.x0&&me.x<HOME.x1&&me.z>HOME.z0&&me.z<HOME.z1 ? 'your guild home' : 'outside the gates';
-  const online = [who.name+' (you)', ...[...net.peers.values()].filter(p => p.data.readyState=='open').map(p => p.name)];
-  $('hud').textContent = `ZYGON GUILDS · ${who.guild}\n${where}\nonline ${online.length}/5: ${online.join(', ')}\n` +
-    `loaded in ${loadSeconds.toFixed(1)} s · ${files.stats().kept} files from this browser, ${files.stats().fetched} downloaded\n${Object.keys(changes).length} changes from the default world\n` +
-    `last frame: ${R.info.render.triangles.toLocaleString()} triangles` + (alone ? ' · only the object in use' : ' · whole world');
+function stats() {
+  $('stats').textContent = `loaded in ${loadSeconds.toFixed(1)} s · ${files.stats().kept} files from this browser, ${files.stats().fetched} downloaded · ${Object.keys(changes).length} changes from the default world · last frame ${R.info.render.triangles.toLocaleString()} triangles` + (alone ? ' (only the object in use)' : '');
 }
-window.ZY = {who, mates, self:() => self, prefs, me, things, parts, act, changes, walkers, info:R.info, get alone() {return alone}, net, upload, scene, look:(y,p=0) => {yaw = y; pitch = p; dirty = true}, get drawn() {return drawn}, get prompt() {return $('ask').textContent}};
+function hud() {
+  const online = [...net.peers.values()].filter(p => p.data.readyState=='open').length+1;
+  $('hud').textContent = `guild ${who.guild} · ${online}/5 online` + (who.visit ? ' · visiting' : '');
+}
+window.ZY = {who, press, inspector:inspector_, lib, inspect, stick, get focus() {return focus}, mates, self:() => self, arms:() => arms, wheel, play, get target() {return target}, sunMoved, quality, avatar, takePhone, bend, keys, openForge, bench, prefs, me, things, parts, act, changes, info:R.info, get alone() {return alone}, net, scene, look:(y,p=0) => {yaw = y; pitch = p; dirty = true}, get drawn() {return drawn}, get prompt() {return $('ask').textContent}};
 let settled = true;
-R.setAnimationLoop(() => {step(Math.min(clock.getDelta(),.05)); if (!active.length && !settled) aim(); settled = !active.length; if (dirty) {dirty = false; draw()}});
+function keepUp() {
+  const now = performance.now(), gap = (now-last_)/1000;
+  if (dirty) {if (gap<.2) pace_ = pace_*.92+gap*.08; last_ = now; still_ = 0; if (soft==1 && pace_>.024) resize(.66)}
+  else if (soft<1 && (still_ ||= now) && now-still_>250) {pace_ = .016; resize(1)}
+}
+function resize(k) {soft = k; onresize()}
+const loop = () => {step(Math.min(clock.getDelta(),.05)); if (!active.length && !settled) aim(); settled = !active.length; keepUp(); if (dirty) {dirty = false; draw()}};
+R.setAnimationLoop(loop); showBench();
 setInterval(hud,500);
 </script>
