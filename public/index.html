@@ -575,9 +575,11 @@ function lighten(mesh) {                                                       /
 function runMachine(mach) {machines.add(mach); stale()}
 addEventListener('zygon-ready', async () => {                                   // every machine stands in its place from the start
   let missed = 0;
+  const wanted = lib.models();                                                  // fetch four at a time, place them in order
+  for (let i=0; i<4; i++) (async () => {while (wanted.length) await lib.data(wanted.shift().id).catch(() => {})})();
   for (const spawn of spawns) {try {await spawn()} catch (e) {missed++; console.warn(e)} await new Promise(ok => setTimeout(ok,30))}
   if (missed) say(`${missed} machines could not be fetched: they will be there next time you are online`);
-  dispatchEvent(new CustomEvent('zygon-placed', {detail:missed}));              // the models that arrived are now in the browser database
+  sharpen(missed);                                                              // machines first, fine pictures after
 }, {once:true});
 {const free = {lab:[...SPOTS], yard:[...YARD]};
 for (const m of lib.models()) {const big = Math.max(...[].concat(typeof m.mm=='string' ? m.mm.split(' x ') : m.mm).map(Number))>2000, spot = free[big?'yard':'lab'].shift(); if (spot) exhibit(m, spot)}}
@@ -1045,14 +1047,14 @@ setInterval(() => {
   const k = document.createElement('kbd'); k.textContent = h[touch ? 3 : 2]; coach.append(k, h[4]);
 }, 250);
 const clock = new T.Clock();
-async function sharpen() {                                                      // the full pictures arrive behind you, one at a time
+async function sharpen(missed=0) {                                                      // the full pictures arrive behind you, one at a time
   for (const n of pictures) {
     try {
       const {head, bytes} = await unzx(await files.get(n)), t = n=='island_tree_02' ? treeTex : tex[n];
       t.dispose(); t.image = {data:bytes, width:head.w, height:head.h}; t.needsUpdate = true; R.initTexture(t); t.image.data = null; stale();
-    } catch {break}                                                             // offline before it was saved: the small one stays
+    } catch {missed++; break}                                                             // offline before it was saved: the small one stays
   }
-  dispatchEvent(new Event('zygon-ready'));
+  dispatchEvent(new CustomEvent('zygon-placed', {detail:missed}));              // everything has arrived: save the rest for offline
 }
 function step(dt) {
   const busy = inspector_.spec, f = busy ? 0 : (keys.KeyW?1:0)-(keys.KeyS?1:0)-stick.y, s = busy ? 0 : (keys.KeyD?1:0)-(keys.KeyA?1:0)+stick.x;
@@ -1141,6 +1143,6 @@ function keepUp() {
 function resize(k) {soft = k; onresize()}
 const loop = () => {step(Math.min(clock.getDelta(),.05)); if (!active.length && !settled) aim(); settled = !active.length; keepUp(); if (dirty) {dirty = false; draw()}};
 R.setAnimationLoop(loop); showBench();
-setTimeout(() => {loading.remove(); sharpen()}, 60);                           // the world is on screen: now fetch the fine detail
+setTimeout(() => {loading.remove(); dispatchEvent(new Event('zygon-ready'))}, 60);                           // the world is on screen: now fetch the fine detail
 setInterval(hud,500);
 </script>

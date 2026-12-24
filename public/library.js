@@ -17,15 +17,18 @@ export async function library(db) {
     data=case when hash=excluded.hash then data end, hash=excluded.hash`, [m.id,m.name,m.parts,m.triangles,m.mm.join(' x '),m.hash]);
   save();
 
+  const coming = {};                                                              // downloads under way, so none is fetched twice
   return {
     models:() => rows('select id,name,parts,triangles,mm,hash,data is not null as kept from models order by name'),
     async data(id) {                                                              // from the database, else fetched once into it
       const [row] = rows('select data,hash from models where id=?',[id]);
       if (row.data) return row.data;
-      const res = await fetch(`models/${id}.zx?v=${row.hash}`); if (!res.ok) throw new Error('could not fetch '+id);
-      const data = new Uint8Array(await res.arrayBuffer());
-      sql.run('update models set data=? where id=?',[data,id]); save();
-      return data;
+      return coming[id] ||= (async () => {
+        const res = await fetch(`models/${id}.zx?v=${row.hash}`); if (!res.ok) throw new Error('could not fetch '+id);
+        const data = new Uint8Array(await res.arrayBuffer());
+        sql.run('update models set data=? where id=?',[data,id]); save();
+        return data;
+      })().finally(() => delete coming[id]);
     },
     requests:() => rows('select * from requests order by at desc limit 30'),
     request(r) {sql.run('insert or ignore into requests values(?,?,?,?,?)',[r.id, String(r.who).slice(0,24), String(r.what).slice(0,200), r.at|0, 'asked']); save()},
