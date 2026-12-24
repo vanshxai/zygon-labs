@@ -87,7 +87,7 @@ for asset in world["assets"]:
 world["tree"] = json.load(open(os.path.join(ROOT, "data", "island_tree_02.json")))
 json.dump(world, open(os.path.join(OUT, "world.json"), "w"))
 json.dump(MANIFEST, open(os.path.join(OUT, "manifest.json"), "w"), indent=1)
-for f in ("index.html", "cloud.js", "airbag.js", "inspect.js", "forgetools.js", "forgeproject.js", "ui.css", "library.js", "config.js", "convert_vehicles.py", os.path.join("assets", "SOURCES.txt")): shutil.copy(os.path.join(ROOT, f), OUT)
+for f in ("index.html", "cloud.js", "airbag.js", "inspect.js", "forgetools.js", "forgeproject.js", "ui.css", "library.js", "config.js", "sw.js", "offline.js", "app.webmanifest", "icon-192.png", "icon-512.png", "convert_vehicles.py", os.path.join("assets", "SOURCES.txt")): shutil.copy(os.path.join(ROOT, f), OUT)
 shutil.copytree(os.path.join(ROOT, "forge"), os.path.join(OUT, "forge"), dirs_exist_ok=True)
 shutil.copy(os.path.join(ROOT, "assets", "models", "male", "LICENSE.md"), os.path.join(OUT, "LICENSE-characters-MIT.md"))
 if os.path.exists(os.path.join(OUT, "LICENSE-jet-GPL.txt")): os.remove(os.path.join(OUT, "LICENSE-jet-GPL.txt"))

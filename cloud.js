@@ -53,7 +53,7 @@ export async function assets(progress) {
 
 // ---- accounts: name + password + guild code. With Supabase set, the database checks them and notes the IP.
 export const HOMES = ['Iron Lab','Forge Lab','Bio Lab','Wood Lab','Signal Lab'];
-const supabase = CONFIG.url && !CONFIG.guest ? (await import('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm')).createClient(CONFIG.url, CONFIG.key) : null;
+const supabase = CONFIG.url && !CONFIG.guest && navigator.onLine ? (await import('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm')).createClient(CONFIG.url, CONFIG.key) : null;
 async function hash(password, salt) {
   const key = await crypto.subtle.importKey('raw', new TextEncoder().encode(password), 'PBKDF2', false, ['deriveBits']);
   return [...new Uint8Array(await crypto.subtle.deriveBits({name:'PBKDF2', hash:'SHA-256', salt:new TextEncoder().encode(salt), iterations:100000}, key, 256))].join('.');
@@ -124,7 +124,7 @@ function visiting({name, guild, a, other, room}) {
 export function login() {
   const visit = JSON.parse(sessionStorage.getItem('zygon-visit')||'null'), home = JSON.parse(sessionStorage.getItem('zygon-return')||'null');
   if (visit || home) {sessionStorage.removeItem('zygon-return'); document.getElementById('login').remove(); return visit ? visiting(visit) : account(home.name, home.guild, home.a)}
-  if (CONFIG.guest) {document.getElementById('login').remove(); return guest()}
+  if (CONFIG.guest || !navigator.onLine) {document.getElementById('login').remove(); return guest()}
   const form = document.getElementById('login'), [name, password, code] = form.querySelectorAll('input:not([type=radio])'), gender = form.querySelector('select');
   const enter = form.querySelector('#enter'), error = form.querySelector('output'), creating = () => form.mode.value=='create';
   if (!supabase) form.querySelector('small').textContent = 'Test mode: your login and changes stay in this browser.';

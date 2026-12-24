@@ -32,6 +32,7 @@ body.touch.inspecting #panel{left:28px;right:28px;top:auto;bottom:28px;width:aut
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Kalam&display=swap">
 <link rel="stylesheet" href="ui.css">
+<link rel="manifest" href="app.webmanifest"><link rel="apple-touch-icon" href="icon-192.png"><meta name="theme-color" content="#090d15"><meta name="apple-mobile-web-app-capable" content="yes">
 <form id="login"><h2>ZYGON GUILDS</h2>
 <div><label><input type="radio" name="mode" value="create"> create a guild</label> <label><input type="radio" name="mode" value="join"> join a guild / sign back in</label></div>
 <input placeholder="your name" required minlength="2" maxlength="24" autocomplete="username">
@@ -54,7 +55,8 @@ body.touch.inspecting #panel{left:28px;right:28px;top:auto;bottom:28px;width:aut
 <label>microphone <input type="checkbox" id="mic" checked></label>
 <label>camera <input type="checkbox" id="camera" checked></label></section>
 <section id="maps"><h3>Map</h3><canvas id="map2" width="760" height="760"></canvas></section>
-<section id="options"><h3>View and movement</h3>
+<section id="options"><h3>Play without internet</h3><div id="offline">checking…</div><button type="button" id="install">install on this device</button>
+<h3>View and movement</h3>
 <label>see my character (V) <input type="checkbox" id="third"></label>
 <label>mouse speed <input type="range" id="sens" min="0.3" max="3" step="0.1"></label>
 <label>walk speed (m/s) <input type="range" id="walk" min="2" max="6" step="0.2"></label>
@@ -68,6 +70,7 @@ body.touch.inspecting #panel{left:28px;right:28px;top:auto;bottom:28px;width:aut
 </div></div>
 <div class="box" id="tip"></div><button type="button" id="coach" title="got it"></button>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
+<script type="module" src="offline.js"></script>
 <script type="module">
 // Everything is retrieved once and stays on the graphics chip. A frame is drawn only when something changes.
 import * as T from 'three';
